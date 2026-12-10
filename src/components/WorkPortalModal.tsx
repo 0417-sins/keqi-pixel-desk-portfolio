@@ -206,7 +206,7 @@ export function WorkPortalModal({
                 );
               })}
               {batchNotice && (
-                <p style={{ margin: '4px 0 0', fontSize: 12, fontWeight: 700, color: '#0f766e' }}>
+                <p style={{ margin: '4px 0 0', fontSize: 12, fontWeight: 700, color: '#34d399' }}>
                   ✓ {batchNotice}
                 </p>
               )}

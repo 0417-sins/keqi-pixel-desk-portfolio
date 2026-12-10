@@ -58,46 +58,33 @@ input {
 
 .synth-corner {
   position: absolute;
-  width: 46px;
-  height: 46px;
+  width: 124px;
+  height: 104px;
   z-index: 11;
   pointer-events: none;
 }
 
-.synth-corner::before,
-.synth-corner::after {
-  content: '';
-  position: absolute;
-}
-
 .synth-corner--tl {
-  top: 66px;
-  left: 18px;
-  border-top: 3px solid var(--neon-magenta);
-  border-left: 3px solid var(--neon-magenta);
-  box-shadow: -2px -2px 0 rgba(56, 189, 248, 0.45);
+  top: 58px;
+  left: 14px;
 }
 
 .synth-corner--tr {
-  top: 66px;
-  right: 18px;
-  border-top: 3px solid var(--neon-cyan);
-  border-right: 3px solid var(--neon-cyan);
-  box-shadow: 2px -2px 0 rgba(244, 63, 94, 0.45);
+  top: 58px;
+  right: 14px;
+  transform: scaleX(-1);
 }
 
 .synth-corner--bl {
-  bottom: 68px;
-  left: 18px;
-  border-bottom: 3px solid var(--neon-cyan);
-  border-left: 3px solid var(--neon-cyan);
+  bottom: 62px;
+  left: 14px;
+  transform: scaleY(-1);
 }
 
 .synth-corner--br {
-  bottom: 68px;
-  right: 18px;
-  border-bottom: 3px solid var(--neon-magenta);
-  border-right: 3px solid var(--neon-magenta);
+  bottom: 62px;
+  right: 14px;
+  transform: scale(-1, -1);
 }
 
 /* ============================================================================
@@ -330,7 +317,7 @@ input {
   left: 50%;
   bottom: 72px;
   transform: translateX(-50%);
-  z-index: 32;
+  z-index: 36;
   width: min(740px, 94vw);
   pointer-events: auto;
   animation: cardFloatUp 0.16s steps(4);
@@ -893,7 +880,7 @@ input {
    ============================================================================ */
 @media (max-width: 760px) {
   .spatial-app-shell {
-    padding: 10px 10px 12px;
+    padding: 10px 10px 10px;
   }
 
   .desk-subtitle-pill,
@@ -902,26 +889,41 @@ input {
     display: none;
   }
 
+  .creator-rpg-overlay {
+    bottom: 92px;
+    width: calc(100vw - 20px);
+  }
+
   .creator-rpg-box {
-    grid-template-columns: 72px 1fr;
+    grid-template-columns: 68px 1fr;
     gap: 10px;
-    padding: 10px 12px;
+    padding: 10px 11px;
   }
 
   .creator-portrait-frame {
-    width: 72px;
-    height: 86px;
+    width: 68px;
+    height: 82px;
   }
 
   .desk-bottom-dock {
     width: 100%;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 4px;
     padding: 5px;
   }
 
   .dock-item-btn {
-    padding: 5px 8px;
-    font-size: 11.5px;
+    padding: 5px 6px;
+    font-size: 11px;
+    justify-content: center;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .dock-slot-num {
+    display: none;
   }
 
   .insite-bar-tabs {

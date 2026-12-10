@@ -63,7 +63,7 @@ export function CreatorDialog({ visible, pageIndex, onNext, onClose }: CreatorDi
                 </span>
                 <span className="creator-mood-pill">{activePage.speakerMood}</span>
               </div>
-              <span style={{ fontSize: 11, fontWeight: 700, color: '#606c88' }}>
+              <span style={{ fontSize: 11, fontWeight: 700, color: 'var(--ink-muted)' }}>
                 {CREATOR_PROFILE.roleBadge}
               </span>
             </div>

@@ -7,6 +7,8 @@ export interface WorkTransitionOverlayProps {
   onMidpointCommit: () => void;
   /** 动画完全揭幕结束（~880ms）时回调卸载转场层 */
   onComplete: () => void;
+  /** 按下 Escape 键中断过场并返回 3D 书桌 */
+  onCancel?: () => void;
 }
 
 const BAYER_4X4 = [
@@ -28,10 +30,11 @@ export function WorkTransitionOverlay({
   work,
   onMidpointCommit,
   onComplete,
+  onCancel,
 }: WorkTransitionOverlayProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
-  const callbacksRef = useRef({ onMidpointCommit, onComplete });
-  callbacksRef.current = { onMidpointCommit, onComplete };
+  const callbacksRef = useRef({ onMidpointCommit, onComplete, onCancel });
+  callbacksRef.current = { onMidpointCommit, onComplete, onCancel };
 
   useEffect(() => {
     if (!work) return;
@@ -73,10 +76,17 @@ export function WorkTransitionOverlay({
 
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
-        finishNow();
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        window.cancelAnimationFrame(rafId);
+        if (callbacksRef.current.onCancel) {
+          callbacksRef.current.onCancel();
+        } else {
+          callbacksRef.current.onComplete();
+        }
       }
     };
-    window.addEventListener('keydown', onKeyDown);
+    window.addEventListener('keydown', onKeyDown, true);
 
     const drawPixelCircle = (cx: number, cy: number, rad: number, color: string) => {
       ctx.fillStyle = color;
@@ -233,7 +243,7 @@ export function WorkTransitionOverlay({
           drawBayerCurtain(1 - revealT, '#0b1021', '#7dd3fc');
         }
       } else if (work.id === 'digital-twin') {
-        // ============ ④ 网上天商 3D 校园地图：全息激光雷达体素扫描俯冲转场 ============
+        // ============ ④ 孪生数字校园：全息激光雷达体素扫描俯冲转场 ============
         if (!isReveal) {
           drawBayerCurtain(Math.min(1, buildT * 1.15), '#080e1c', '#0284c7');
 
@@ -308,7 +318,7 @@ export function WorkTransitionOverlay({
     rafId = window.requestAnimationFrame(renderFrame);
     return () => {
       window.cancelAnimationFrame(rafId);
-      window.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('keydown', onKeyDown, true);
     };
   }, [work]);
 

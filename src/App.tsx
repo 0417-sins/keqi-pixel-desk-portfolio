@@ -18,6 +18,7 @@ import { pixelAudio } from './core/pixelAudio';
 import { getNextTimeMode, ROOM_PALETTES, type RoomTimeMode } from './pixel/palette';
 import type { SceneTargetId } from './pixel/hitTest';
 import { SpatialDeskStage } from './components/SpatialDeskStage';
+import { CreatorDialog } from './components/CreatorDialog';
 import { WorkPortalModal } from './components/WorkPortalModal';
 import { InSiteWorkBrowser } from './components/InSiteWorkBrowser';
 import { WorkTransitionOverlay } from './components/WorkTransitionOverlay';
@@ -291,24 +292,29 @@ export function App() {
 
       {/* 核心精细立体体素 HD-2D 暗黑霓虹书桌舞台 */}
       <SpatialDeskStage
-        paused={Boolean(activeInSiteWork && activeInSiteUrl && !transitionWork)}
+        paused={Boolean(activeInSiteWork && activeInSiteUrl)}
         focusWorkId={transitionWork?.id ?? null}
         resetOrbitNonce={resetOrbitNonce}
         timeMode={timeMode}
         characterPhase={character.phase}
-        dialogueIndex={character.dialogueIndex}
         hoveredTarget={hoveredTarget}
         configuredUrls={effectiveUrls}
         onHoverTargetChange={handleHoverChange}
         onSelectTarget={handleSelectTarget}
         onOrbitMovedChange={setOrbitMoved}
-        onNextDialogue={() => {
+      />
+
+      {/* 主角转身挥手弹出的暗黑街机像素 RPG 对话框（置于根层叠上下文，移动端绝不被底栏遮挡按钮！） */}
+      <CreatorDialog
+        visible={character.phase === 'greeting-front' && !transitionWork && !activeInSiteWork}
+        pageIndex={character.dialogueIndex}
+        onNext={() => {
           pixelAudio.playDialogueNext();
           setCharacter((prev) =>
             advanceDialoguePage(prev, CREATOR_PROFILE.dialoguePages.length)
           );
         }}
-        onDismissDialogue={() => {
+        onClose={() => {
           pixelAudio.playCreatorReturn();
           setCharacter((prev) => dismissCharacterGreeting(prev));
         }}
@@ -364,6 +370,7 @@ export function App() {
         <InSiteWorkBrowser
           work={activeInSiteWork}
           url={activeInSiteUrl}
+          transitionActive={Boolean(transitionWork)}
           effectiveUrls={effectiveUrls}
           onBackToDesk={handleBackToDesk}
           onSwitchWork={handleLaunchWorkWithTransition}
@@ -380,6 +387,7 @@ export function App() {
           }
         }}
         onComplete={() => setTransitionWork(null)}
+        onCancel={handleBackToDesk}
       />
 
       {/* 链接自定义管理暗黑像素弹窗 */}

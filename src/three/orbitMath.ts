@@ -19,24 +19,24 @@ export interface OrbitControllerState {
 }
 
 export const ORBIT_LIMITS = {
-  azimuthMin: -0.96, // 约 -55°
-  azimuthMax: 0.96,  // 约 +55°
-  polarMin: 0.72,    // 约 41°（高俯视桌面全览）
-  polarMax: 1.39,    // 约 79.6°（正面微平视，不穿地板）
-  distanceMin: 4.35,
-  distanceMax: 8.4,
+  azimuthMin: -0.72, // 约 -41°（保持在 L 型等轴角落书房正面敞开象限内，不穿左墙背面）
+  azimuthMax: 0.72,  // 约 +41°（保持在 L 型等轴角落书房正面敞开象限内，不穿右墙背面）
+  polarMin: 0.66,    // 约 37.8°（高俯视全览）
+  polarMax: 1.34,    // 约 76.8°（正面微平视，不穿地板剖面）
+  distanceMin: 4.2,
+  distanceMax: 12.2,
 } as const;
 
 export const DEFAULT_ORBIT_ANGLES: OrbitAngles = {
   azimuth: 0,
-  polar: 1.17,
-  distance: 6.25,
+  polar: 0.98,
+  distance: 8.65,
 };
 
 export const SCENE_LOOK_AT = {
   x: 0,
-  y: 1.08,
-  z: 0.08,
+  y: 0.68,
+  z: -0.02,
 } as const;
 
 export const DRAG_CLICK_THRESHOLD_PX = 6;

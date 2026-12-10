@@ -4,6 +4,7 @@ import { DESK_WORKS, type DeskWorkItem, type WorkId } from '../data/deskWorks';
 interface InSiteWorkBrowserProps {
   work: DeskWorkItem;
   url: string;
+  transitionActive?: boolean;
   effectiveUrls: Partial<Record<WorkId, string | null>>;
   onBackToDesk: () => void;
   onSwitchWork: (work: DeskWorkItem) => void;
@@ -13,12 +14,13 @@ interface InSiteWorkBrowserProps {
 /**
  * 主站内全屏沉浸作品浏览视图（支持全部 5 个作品零卡顿浏览）：
  * - 打开期间主站 3D 书桌自动冻结暂停（0% 后台 GPU 占用），返回书桌时卸载子页释放显存
- * - 支持「⛶ 沉浸全屏」（收起顶部导航条，100vw×100vh 纯净畅玩匹克球/天商地图/白屿收藏馆）
+ * - 支持「⛶ 沉浸全屏」（收起顶部导航条，100vw×100vh 纯净畅玩匹克球/孪生数字校园/白屿收藏馆）
  * - 支持顶部 5 个作品一键横切，以及「新窗口打开 ↗」
  */
 export function InSiteWorkBrowser({
   work,
   url,
+  transitionActive = false,
   effectiveUrls,
   onBackToDesk,
   onSwitchWork,
@@ -32,9 +34,20 @@ export function InSiteWorkBrowser({
     setLoading(true);
   }, [work.id, url]);
 
+  // 仅在过场遮罩完全结束后才将键盘焦点移入子站 iframe，避免过场后半段按 Escape 被后台预载的 iframe 吞噬
+  useEffect(() => {
+    if (!loading && !transitionActive) {
+      try {
+        iframeRef.current?.contentWindow?.focus();
+      } catch {
+        // 忽略跨域焦点限制
+      }
+    }
+  }, [loading, transitionActive]);
+
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
+      if (e.key === 'Escape' && !e.defaultPrevented) {
         if (immersiveFull) {
           setImmersiveFull(false);
         } else {
@@ -43,8 +56,22 @@ export function InSiteWorkBrowser({
       }
     };
     window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [immersiveFull, onBackToDesk]);
+    let frameWin: Window | null = null;
+    try {
+      frameWin = iframeRef.current?.contentWindow ?? null;
+      frameWin?.addEventListener('keydown', onKeyDown);
+    } catch {
+      frameWin = null;
+    }
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      try {
+        frameWin?.removeEventListener('keydown', onKeyDown);
+      } catch {
+        // 忽略卸载后跨域/销毁异常
+      }
+    };
+  }, [immersiveFull, loading, onBackToDesk]);
 
   return (
     <section
@@ -164,11 +191,6 @@ export function InSiteWorkBrowser({
           allow="fullscreen; clipboard-read; clipboard-write; autoplay"
           onLoad={() => {
             setLoading(false);
-            try {
-              iframeRef.current?.contentWindow?.focus();
-            } catch {
-              // 忽略跨域焦点限制
-            }
           }}
         />
       </div>

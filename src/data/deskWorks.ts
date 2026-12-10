@@ -86,11 +86,11 @@ export const DESK_WORKS: DeskWorkItem[] = [
   },
   {
     id: 'digital-twin',
-    title: '网上天商 · 天津商业大学 3D 校园地图',
-    shortLabel: '天商 3D 地图',
-    objectName: '墙面霓虹 3D 校园沙盘',
+    title: '孪生数字校园',
+    shortLabel: '孪生数字校园',
+    objectName: '孪生数字校园 3D 沙盘',
     category: '3D DIGITAL TWIN & OPEN WORLD',
-    tagline: '1,400 亩 1:1 米制实景尺度、104+ 栋建筑与五大水系的 3D 动态校园漫游导览系统',
+    tagline: '1,400 亩 1:1 米制实景尺度、104+ 栋建筑与五大水系的 3D 孪生数字校园漫游导览系统',
     highlights: [
       '完整还原北湖/南湖双子湖、青年湖、91 号新图书馆与全校官方编号建筑群',
       '支持 WASD 角色漫游、骑乘校园小电驴、高空鸟瞰沙盘与全校电子总导图',
@@ -145,7 +145,7 @@ export const CREATOR_PROFILE: CreatorProfile = {
     },
     {
       speakerMood: '介绍桌上 5 件作品 ✨',
-      text: '你可以按住鼠标在书桌正面四周自由旋转视角！电脑里是《破界匹克球 3D》，桌上摆着《REMOD V5.0 模块化遥控器》《息生·冰川蓝绿绒蒿》和《白屿收藏馆》画框，墙上是《天津商业大学 3D 校园沙盘》。',
+      text: '你可以按住鼠标在书桌正面四周自由旋转视角！电脑里是《破界匹克球 3D》，桌上摆着《REMOD V5.0 模块化遥控器》《息生·冰川蓝绿绒蒿》和《白屿收藏馆》画框，墙上是《孪生数字校园》。',
     },
     {
       speakerMood: '专属过场与沉浸体验 💬',
