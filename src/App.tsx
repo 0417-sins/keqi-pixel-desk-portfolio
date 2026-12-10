@@ -20,6 +20,7 @@ import type { SceneTargetId } from './pixel/hitTest';
 import { SpatialDeskStage } from './components/SpatialDeskStage';
 import { WorkPortalModal } from './components/WorkPortalModal';
 import { InSiteWorkBrowser } from './components/InSiteWorkBrowser';
+import { WorkTransitionOverlay } from './components/WorkTransitionOverlay';
 
 export function App() {
   const [timeMode, setTimeMode] = useState<RoomTimeMode>('morning');
@@ -34,6 +35,7 @@ export function App() {
   const [activeInSiteWorkId, setActiveInSiteWorkId] = useState<WorkId | null>(() =>
     typeof window !== 'undefined' ? parseInSiteWorkHash(window.location.hash) : null
   );
+  const [transitionWork, setTransitionWork] = useState<DeskWorkItem | null>(null);
   const [portalWork, setPortalWork] = useState<DeskWorkItem | null>(null);
   const [linksManagerOpen, setLinksManagerOpen] = useState(false);
   const [toastMsg, setToastMsg] = useState<string | null>(null);
@@ -46,7 +48,7 @@ export function App() {
     return result;
   }, [customUrls]);
 
-  // 同步浏览器前进/后退按钮与地址栏 #/work/<id> 路由
+  // 同步浏览器前进/后退与地址栏 #/work/<id> 路由
   useEffect(() => {
     const syncFromHash = () => {
       setActiveInSiteWorkId(parseInSiteWorkHash(window.location.hash));
@@ -59,7 +61,7 @@ export function App() {
     };
   }, []);
 
-  // 推进主角转身过渡帧状态机
+  // 推进主角 180° 转身过渡状态机
   useEffect(() => {
     if (character.phase !== 'turning-to-front' && character.phase !== 'turning-to-back') {
       return;
@@ -96,11 +98,8 @@ export function App() {
     [showToast]
   );
 
-  const handleEnterInSiteWork = useCallback((work: DeskWorkItem) => {
-    pixelAudio.playLaunchPortal();
-    setPortalWork(null);
-    setLinksManagerOpen(false);
-    setHoveredTarget(null);
+  /** 在过场动画遮罩峰值处真正切入目标站内作品页 */
+  const commitInSiteNavigation = useCallback((work: DeskWorkItem) => {
     const nextHash = formatInSiteWorkHash(work.id);
     if (window.location.hash !== nextHash) {
       window.history.pushState(null, '', nextHash);
@@ -108,8 +107,19 @@ export function App() {
     setActiveInSiteWorkId(work.id);
   }, []);
 
+  /** 启动指定作品的专属 3D 推镜 + 16-bit 像素特效过场跳转！ */
+  const handleLaunchWorkWithTransition = useCallback((work: DeskWorkItem) => {
+    pixelAudio.playWorkTransition(work.id);
+    setPortalWork(null);
+    setLinksManagerOpen(false);
+    setHoveredTarget(null);
+    setCharacter((prev) => dismissCharacterGreeting(prev));
+    setTransitionWork(work);
+  }, []);
+
   const handleBackToDesk = useCallback(() => {
     pixelAudio.playCreatorReturn();
+    setTransitionWork(null);
     if (window.location.hash.startsWith('#/work/')) {
       window.history.pushState(
         null,
@@ -125,10 +135,10 @@ export function App() {
       if (work.openMode === 'external') {
         handleOpenExternalUrl(work, url);
       } else {
-        handleEnterInSiteWork(work);
+        handleLaunchWorkWithTransition(work);
       }
     },
-    [handleEnterInSiteWork, handleOpenExternalUrl]
+    [handleLaunchWorkWithTransition, handleOpenExternalUrl]
   );
 
   const handleHoverChange = useCallback((next: SceneTargetId | null) => {
@@ -140,6 +150,8 @@ export function App() {
 
   const handleSelectTarget = useCallback(
     (target: SceneTargetId) => {
+      if (transitionWork) return;
+
       if (target === 'creator') {
         setPortalWork(null);
         setLinksManagerOpen(false);
@@ -159,7 +171,7 @@ export function App() {
         pixelAudio.playTimeSwitch();
         setTimeMode((prev) => {
           const next = getNextTimeMode(prev);
-          showToast(`3D 空间光影已切换为：${ROOM_PALETTES[next].emoji} ${ROOM_PALETTES[next].label}`);
+          showToast(`暗黑霓虹光影已切换为：${ROOM_PALETTES[next].emoji} ${ROOM_PALETTES[next].label}`);
           return next;
         });
         return;
@@ -177,7 +189,7 @@ export function App() {
         setPortalWork(work);
       }
     },
-    [effectiveUrls, handleActivateWork, showToast]
+    [effectiveUrls, handleActivateWork, showToast, transitionWork]
   );
 
   const handleSaveCustomUrl = useCallback((id: WorkId, rawUrl: string): boolean => {
@@ -206,31 +218,24 @@ export function App() {
     [activeInSiteWorkId]
   );
   const activeInSiteUrl = activeInSiteWork ? effectiveUrls[activeInSiteWork.id] : null;
-
   const palette = ROOM_PALETTES[timeMode];
-  const isNight = timeMode === 'night';
-
-  const bgGradient =
-    timeMode === 'morning'
-      ? 'radial-gradient(circle at 50% 36%, #eefaf6 0%, #cdebe2 56%, #b6dfd3 100%)'
-      : timeMode === 'sunset'
-      ? 'radial-gradient(circle at 50% 34%, #fff2e4 0%, #f5d0b4 58%, #e5b699 100%)'
-      : 'radial-gradient(circle at 50% 34%, #26355c 0%, #16203b 60%, #0e1528 100%)';
 
   return (
     <div
-      className={`spatial-app-shell ${isNight ? 'is-night' : ''}`}
-      style={{ background: bgGradient }}
+      className="spatial-app-shell"
+      style={{
+        background: `radial-gradient(circle at 50% 45%, ${palette.pageBg} 0%, ${palette.pageBgOuter} 100%)`,
+      }}
     >
-      {/* 顶部现代磨砂空间 HUD 栏 */}
+      {/* 顶部暗紫霓虹街机硬朗像素 HUD 栏 */}
       <header className="desk-topbar" aria-label="顶部工具条">
         <div className="desk-brand-group">
           <div className="studio-brand-pill">
             <span className="brand-dot-led" aria-hidden="true" />
-            <span>KEQI · 3D CREATOR DESK</span>
+            <span>KEQI // VOXEL DESK OS</span>
           </div>
           <div className="desk-subtitle-pill">
-            正面四周拖拽可转 · 点击 3D 物品直览作品 · 点击桌前主角转身打招呼
+            正面四周拖拽旋转 · 点击 3D 像素物品触发专属过场 · 点击主角转身对话
           </div>
         </div>
 
@@ -284,9 +289,10 @@ export function App() {
         </div>
       </header>
 
-      {/* 核心 Three.js 3D 立体微缩书桌舞台 */}
+      {/* 核心精细立体体素 HD-2D 暗黑霓虹书桌舞台 */}
       <SpatialDeskStage
-        paused={Boolean(activeInSiteWork && activeInSiteUrl)}
+        paused={Boolean(activeInSiteWork && activeInSiteUrl && !transitionWork)}
+        focusWorkId={transitionWork?.id ?? null}
         resetOrbitNonce={resetOrbitNonce}
         timeMode={timeMode}
         characterPhase={character.phase}
@@ -308,11 +314,11 @@ export function App() {
         }}
       />
 
-      {/* 底部 6 项空间联动导览 Dock（悬停与 3D 物件双向高亮联动） */}
+      {/* 底部暗黑街机像素 RPG 快捷物品栏 */}
       <nav className="desk-bottom-dock" aria-label="书桌作品快捷导航">
-        {DESK_WORKS.map((work) => {
+        {DESK_WORKS.map((work, idx) => {
           const hasUrl = Boolean(effectiveUrls[work.id]);
-          const arrowSymbol = !hasUrl ? '·' : work.openMode === 'external' ? '↗' : '→';
+          const arrowSymbol = !hasUrl ? '·' : work.openMode === 'external' ? '↗' : '▶';
           return (
             <button
               key={work.id}
@@ -323,6 +329,7 @@ export function App() {
               onMouseLeave={() => setHoveredTarget(null)}
               onClick={() => handleSelectTarget(work.id)}
             >
+              <span className="dock-slot-num">0{idx + 1}</span>
               <span
                 className="dock-item-dot"
                 style={{ backgroundColor: work.accentColor }}
@@ -346,7 +353,8 @@ export function App() {
           onMouseLeave={() => setHoveredTarget(null)}
           onClick={() => handleSelectTarget('creator')}
         >
-          <span className="dock-item-dot" style={{ backgroundColor: '#DF3B36' }} aria-hidden="true" />
+          <span className="dock-slot-num">NPC</span>
+          <span className="dock-item-dot" style={{ backgroundColor: '#F43F5E' }} aria-hidden="true" />
           <span>{character.phase === 'greeting-front' ? '挥手中 👋' : '认识我'}</span>
         </button>
       </nav>
@@ -358,12 +366,23 @@ export function App() {
           url={activeInSiteUrl}
           effectiveUrls={effectiveUrls}
           onBackToDesk={handleBackToDesk}
-          onSwitchWork={handleEnterInSiteWork}
+          onSwitchWork={handleLaunchWorkWithTransition}
           onOpenExternal={handleOpenExternalUrl}
         />
       )}
 
-      {/* 链接自定义管理弹窗 */}
+      {/* 五大作品专属 16-bit 像素特效过场层 */}
+      <WorkTransitionOverlay
+        work={transitionWork}
+        onMidpointCommit={() => {
+          if (transitionWork) {
+            commitInSiteNavigation(transitionWork);
+          }
+        }}
+        onComplete={() => setTransitionWork(null)}
+      />
+
+      {/* 链接自定义管理暗黑像素弹窗 */}
       <WorkPortalModal
         activeWork={portalWork}
         managerOpen={linksManagerOpen}

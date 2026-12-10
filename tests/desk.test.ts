@@ -9,7 +9,8 @@ import {
 import { formatInSiteWorkHash, parseInSiteWorkHash } from '../src/core/inSiteRoute';
 import { normalizeSafeUrl, resolveEffectiveWorkUrl } from '../src/core/linkManager';
 import { CREATOR_PROFILE, DESK_WORKS } from '../src/data/deskWorks';
-import { getNextTimeMode } from '../src/pixel/palette';
+import { getNextTimeMode, ROOM_PALETTES } from '../src/pixel/palette';
+import { VoxelGrid } from '../src/three/voxelEngine';
 import {
   applyOrbitDragDelta,
   applyOrbitZoomDelta,
@@ -128,9 +129,18 @@ describe('Safe Link Manager, All 5 Real Works & Isle Blanc Verification', () => 
     expect(aiWork.title).toContain('ISLE BLANC');
   });
 
-  it('cycles 3D lighting palettes cleanly morning -> sunset -> night -> morning', () => {
+  it('cycles 3 dark synthwave neon palettes cleanly and compiles culled 3D voxel geometry', () => {
     expect(getNextTimeMode('morning')).toBe('sunset');
     expect(getNextTimeMode('sunset')).toBe('night');
     expect(getNextTimeMode('night')).toBe('morning');
+    expect(ROOM_PALETTES.morning.label).toContain('暗紫霓虹');
+
+    // 两个相邻体素共享的内侧面必须被精确剔除：2 个方块总暴露面应为 10 个面 (40 个顶点)，而非 12 个面
+    const vg = new VoxelGrid();
+    vg.set(0, 0, 0, 0xf43f5e);
+    vg.set(1, 0, 0, 0x38bdf8);
+    const geo = vg.toBufferGeometry({ voxelSize: 0.05 });
+    expect(geo.getAttribute('position').count).toBe(40);
+    geo.dispose();
   });
 });

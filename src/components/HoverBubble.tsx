@@ -11,7 +11,7 @@ interface HoverBubbleProps {
 }
 
 /**
- * 实时跟随 3D 空间物件锚点投影位置的现代磨砂悬浮导览卡
+ * 实时跟随 3D 体素物件锚点投影的暗紫霓虹街机像素 RPG 导览卡
  */
 export const HoverBubble = forwardRef<HTMLDivElement, HoverBubbleProps>(function HoverBubble(
   { target, timeMode, creatorGreeting, configuredUrls },
@@ -21,25 +21,25 @@ export const HoverBubble = forwardRef<HTMLDivElement, HoverBubbleProps>(function
 
   let title = '';
   let tag = '';
-  let tagBg = '#14B8A6';
+  let tagBg = '#38BDF8';
   let desc = '';
   let cta = '';
 
   if (target === 'creator') {
     title = '彭克琪 · KEQI';
-    tag = '3D 创作者';
-    tagBg = '#DF3B36';
+    tag = 'CREATOR';
+    tagBg = '#F43F5E';
     desc = creatorGreeting
-      ? '正在向你挥手打招呼！再次点击可转回书桌前继续工作。'
-      : '正专注坐在书桌前，点击我就会 180° 转过椅子向你挥手并做自我介绍！';
-    cta = creatorGreeting ? '↺ 点击转回工作状态' : '👋 点击转身挥手打招呼';
+      ? '正在向你挥手打招呼！再次点击转回书桌前继续敲代码。'
+      : '双手正专注敲击机械键盘与滑动鼠标，点击我就会 180° 转过电竞椅向你挥手自我介绍！';
+    cta = creatorGreeting ? '[CLICK] 转回工作状态' : '[CLICK] 180° 转身挥手对话 ▶';
   } else if (target === 'window') {
     const pal = ROOM_PALETTES[timeMode];
-    title = `3D 景观木窗 · ${pal.label}`;
-    tag = '光影切换';
-    tagBg = '#3B82F6';
-    desc = '实时切换 3D 书桌全局光照与窗外天色（清晨日光 / 暖橘黄昏 / 星空台灯）。';
-    cta = '✨ 点击切换 3D 光影氛围';
+    title = `赛博像素夜窗 · ${pal.label}`;
+    tag = 'NEON MOOD';
+    tagBg = '#A855F7';
+    desc = '切换暗黑工作室双色霓虹背光氛围（暗紫霓虹夜 / 绯红流金夜 / 深空电青夜）。';
+    cta = '[CLICK] 切换暗夜霓虹光影 ▶';
   } else {
     const work = DESK_WORKS.find((w) => w.id === target);
     if (!work) return null;
@@ -49,11 +49,11 @@ export const HoverBubble = forwardRef<HTMLDivElement, HoverBubbleProps>(function
     tagBg = work.accentColor;
     desc = work.tagline;
     if (!hasUrl) {
-      cta = '▶ 点击查看作品详情 / 绑定链接';
+      cta = '[CLICK] 配置作品网址 ▶';
     } else if (work.openMode === 'external') {
-      cta = '▶ 点击新窗口打开独立网站 ↗';
+      cta = '[CLICK] 新窗口启动独立网站 ↗';
     } else {
-      cta = '▶ 点击在站内全屏沉浸体验 →';
+      cta = '[CLICK] 触发专属过场进入作品 ▶';
     }
   }
 
@@ -62,7 +62,7 @@ export const HoverBubble = forwardRef<HTMLDivElement, HoverBubbleProps>(function
       ref={ref}
       className="spatial-hover-card"
       data-testid="scene-hover-bubble"
-      style={{ left: '50%', top: '38%' }}
+      style={{ left: '50%', top: '38%', borderColor: tagBg }}
       role="status"
       aria-live="polite"
     >
@@ -73,7 +73,9 @@ export const HoverBubble = forwardRef<HTMLDivElement, HoverBubbleProps>(function
         </span>
       </div>
       <p className="spatial-hover-desc">{desc}</p>
-      <div className="spatial-hover-cta">{cta}</div>
+      <div className="spatial-hover-cta" style={{ color: tagBg }}>
+        {cta}
+      </div>
     </div>
   );
 });

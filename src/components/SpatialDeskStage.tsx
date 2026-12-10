@@ -1,14 +1,17 @@
 import { useCallback, useEffect, useRef } from 'react';
 import * as THREE from 'three';
+import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
+import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
+import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
 import type { CharacterPhase } from '../core/characterState';
 import type { WorkId } from '../data/deskWorks';
 import type { SceneTargetId } from '../pixel/hitTest';
-import type { RoomTimeMode } from '../pixel/palette';
+import { ROOM_PALETTES, type RoomTimeMode } from '../pixel/palette';
 import { buildDeskDiorama, type DioramaSceneHandle } from '../three/buildDeskDiorama';
 import {
   applyOrbitDragDelta,
   applyOrbitZoomDelta,
-  clampVal,
   createInitialOrbitState,
   DEFAULT_ORBIT_ANGLES,
   DRAG_CLICK_THRESHOLD_PX,
@@ -17,11 +20,12 @@ import {
   SCENE_LOOK_AT,
   stepOrbitState,
 } from '../three/orbitMath';
-import { HoverBubble } from './HoverBubble';
 import { CreatorDialog } from './CreatorDialog';
+import { HoverBubble } from './HoverBubble';
 
 interface SpatialDeskStageProps {
-  paused?: boolean;
+  paused: boolean;
+  focusWorkId: WorkId | null;
   resetOrbitNonce: number;
   timeMode: RoomTimeMode;
   characterPhase: CharacterPhase;
@@ -35,14 +39,61 @@ interface SpatialDeskStageProps {
   onDismissDialogue: () => void;
 }
 
-/**
- * 实时 Three.js 3D 空间创作者书桌主舞台：
- * - 正面半球自由拖拽旋转（左右 ±55°、俯仰 41°..80°）+ 滚轮无级缩放 + 鼠标微视差
- * - 精准 3D Raycaster 拾取 5 件定制立体作品、3D 转椅主角与 3D 窗户
- * - 进入任意子作品站内浏览页时自动暂停 WebGL 渲染循环（0% 后台显卡占用，彻底不卡）
- */
+function clampVal(v: number, min: number, max: number): number {
+  return Math.max(min, Math.min(max, v));
+}
+
+/** 生成暗紫霓虹街机像素背景纹理（深紫罗兰夜色 + 细微透视像素底格） */
+function createSynthwaveBackdropTexture(mode: RoomTimeMode): THREE.CanvasTexture {
+  const pal = ROOM_PALETTES[mode];
+  const W = 256;
+  const H = 144;
+  const canvas = document.createElement('canvas');
+  canvas.width = W;
+  canvas.height = H;
+  const ctx = canvas.getContext('2d')!;
+  ctx.imageSmoothingEnabled = false;
+
+  const grad = ctx.createRadialGradient(W * 0.5, H * 0.48, 12, W * 0.5, H * 0.5, W * 0.65);
+  grad.addColorStop(0, pal.pageBg);
+  grad.addColorStop(1, pal.pageBgOuter);
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, W, H);
+
+  // 像素背景暗紫地面网格与微弱悬浮霓虹星尘点（复刻参考图 C 的空间氛围）
+  ctx.fillStyle = 'rgba(139, 92, 246, 0.08)';
+  for (let y = Math.floor(H * 0.62); y < H; y += 8) {
+    ctx.fillRect(0, y, W, 1);
+  }
+  for (let x = 0; x < W; x += 16) {
+    ctx.fillRect(x, Math.floor(H * 0.62), 1, H);
+  }
+
+  const dustCoords: readonly [number, number, string][] = [
+    [28, 34, pal.accentPrimary],
+    [224, 42, pal.accentSecondary],
+    [46, 78, pal.accentSecondary],
+    [206, 26, pal.accentPrimary],
+    [234, 88, '#facc15'],
+    [18, 96, pal.accentPrimary],
+  ];
+  for (const [dx, dy, dc] of dustCoords) {
+    ctx.fillStyle = dc;
+    ctx.fillRect(dx, dy, 1, 1);
+  }
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.magFilter = THREE.NearestFilter;
+  tex.minFilter = THREE.NearestFilter;
+  tex.generateMipmaps = false;
+  tex.needsUpdate = true;
+  return tex;
+}
+
 export function SpatialDeskStage({
-  paused = false,
+  paused,
+  focusWorkId,
   resetOrbitNonce,
   timeMode,
   characterPhase,
@@ -60,8 +111,11 @@ export function SpatialDeskStage({
   const bubbleRef = useRef<HTMLDivElement | null>(null);
 
   const rendererRef = useRef<THREE.WebGLRenderer | null>(null);
+  const composerRef = useRef<EffectComposer | null>(null);
+  const bloomPassRef = useRef<UnrealBloomPass | null>(null);
   const cameraRef = useRef<THREE.PerspectiveCamera | null>(null);
   const dioramaRef = useRef<DioramaSceneHandle | null>(null);
+  const bgTexRef = useRef<THREE.CanvasTexture | null>(null);
 
   const orbitRef = useRef(createInitialOrbitState());
   const pointerNdcRef = useRef({ x: 0, y: 0 });
@@ -75,19 +129,22 @@ export function SpatialDeskStage({
     movedPx: 0,
   });
   const wasRotatedRef = useRef(false);
+  const baseFovRef = useRef(35);
 
   const livePropsRef = useRef({
     characterPhase,
     hoveredTarget,
+    focusWorkId,
     onOrbitMovedChange,
   });
   livePropsRef.current = {
     characterPhase,
     hoveredTarget,
+    focusWorkId,
     onOrbitMovedChange,
   };
 
-  // 初始化 Three.js WebGLRenderer、PerspectiveCamera 与 3D 书桌景箱
+  // 初始化 Three.js + HD-2D 暗夜辉光后处理管线 (EffectComposer + UnrealBloomPass)
   useEffect(() => {
     const canvas = canvasRef.current;
     const container = containerRef.current;
@@ -96,20 +153,37 @@ export function SpatialDeskStage({
     const renderer = new THREE.WebGLRenderer({
       canvas,
       antialias: true,
-      alpha: true,
+      alpha: false,
       powerPreference: 'high-performance',
     });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    renderer.setPixelRatio(dpr);
     renderer.shadowMap.enabled = true;
-    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-    renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.06;
+    renderer.shadowMap.type = THREE.PCFShadowMap;
+    renderer.toneMapping = THREE.NeutralToneMapping;
+    renderer.toneMappingExposure = 1.08;
     renderer.outputColorSpace = THREE.SRGBColorSpace;
 
-    const camera = new THREE.PerspectiveCamera(36, 16 / 9, 0.2, 40);
+    const camera = new THREE.PerspectiveCamera(35, 16 / 9, 0.2, 40);
     const diorama = buildDeskDiorama(renderer);
 
+    const initBg = createSynthwaveBackdropTexture('morning');
+    diorama.scene.background = initBg;
+    bgTexRef.current = initBg;
+
+    // 样式 2 精细立体体素 HD-2D 管线：高阈值克制辉光，确保微体素小方块边缘 100% 锐利细腻！
+    const composer = new EffectComposer(renderer);
+    composer.setPixelRatio(dpr);
+    const renderPass = new RenderPass(diorama.scene, camera);
+    const bloomPass = new UnrealBloomPass(new THREE.Vector2(1280, 720), 0.19, 0.28, 0.86);
+    const outputPass = new OutputPass();
+    composer.addPass(renderPass);
+    composer.addPass(bloomPass);
+    composer.addPass(outputPass);
+
     rendererRef.current = renderer;
+    composerRef.current = composer;
+    bloomPassRef.current = bloomPass;
     cameraRef.current = camera;
     dioramaRef.current = diorama;
 
@@ -118,10 +192,13 @@ export function SpatialDeskStage({
       const w = Math.max(1, Math.floor(rect.width));
       const h = Math.max(1, Math.floor(rect.height));
       renderer.setSize(w, h, false);
+      composer.setSize(w, h);
+      bloomPass.resolution.set(w, h);
+
       camera.aspect = w / h;
-      // 窄竖屏手机自动拉远焦距保证整张 3D 书桌完整入画不裁切
       const aspectAdjust = camera.aspect < 1 ? (1 - camera.aspect) * 3.1 : 0;
-      camera.fov = clampVal(36 + aspectAdjust * 4.5, 36, 52);
+      baseFovRef.current = clampVal(35 + aspectAdjust * 4.5, 35, 50);
+      camera.fov = baseFovRef.current;
       camera.updateProjectionMatrix();
     };
 
@@ -131,26 +208,44 @@ export function SpatialDeskStage({
 
     return () => {
       ro.disconnect();
+      bgTexRef.current?.dispose();
+      bloomPass.dispose();
+      composer.dispose();
       diorama.dispose();
       renderer.dispose();
       rendererRef.current = null;
+      composerRef.current = null;
+      bloomPassRef.current = null;
       cameraRef.current = null;
       dioramaRef.current = null;
     };
   }, []);
 
-  // 同步昼夜光照模式
+  // 同步三种暗黑霓虹氛围
   useEffect(() => {
-    dioramaRef.current?.setTimeMode(timeMode);
+    const diorama = dioramaRef.current;
+    if (!diorama) return;
+    diorama.setTimeMode(timeMode);
+    const nextBg = createSynthwaveBackdropTexture(timeMode);
+    diorama.scene.background = nextBg;
+    bgTexRef.current?.dispose();
+    bgTexRef.current = nextBg;
   }, [timeMode]);
 
-  // 响应顶部「复位正面视角」按钮
+  // 点击具体作品时触发该 3D 物件的专属微动作（如 REMOD 磁吸头咔哒下压 / 息生花蕊闪耀）
+  useEffect(() => {
+    if (focusWorkId) {
+      dioramaRef.current?.triggerWorkLaunchAction(focusWorkId);
+    }
+  }, [focusWorkId]);
+
+  // 响应顶栏「复位正面视角」
   useEffect(() => {
     if (resetOrbitNonce === 0) return;
     orbitRef.current.target = { ...DEFAULT_ORBIT_ANGLES };
   }, [resetOrbitNonce]);
 
-  // 60fps 渲染主循环（当站内打开子作品网页 paused=true 时彻底休眠释放 100% GPU）
+  // 60fps 渲染主循环（站内打开作品网页 paused=true 时彻底暂停释放 100% GPU）
   useEffect(() => {
     if (paused) return;
 
@@ -158,29 +253,52 @@ export function SpatialDeskStage({
     const startMs = performance.now();
     let prevMs = startMs;
     const projVec = new THREE.Vector3();
+    const lookTarget = new THREE.Vector3(SCENE_LOOK_AT.x, SCENE_LOOK_AT.y, SCENE_LOOK_AT.z);
+    const desiredLook = new THREE.Vector3();
+    let focusZoomBlend = 0;
 
     const animate = (nowMs: number) => {
-      const renderer = rendererRef.current;
+      const composer = composerRef.current;
       const camera = cameraRef.current;
       const diorama = dioramaRef.current;
-      const container = containerRef.current;
 
-      if (renderer && camera && diorama && container) {
+      if (composer && camera && diorama) {
         const dtSec = Math.min(0.06, Math.max(0.001, (nowMs - prevMs) / 1000));
         prevMs = nowMs;
-        const elapsedSec = (nowMs - startMs) / 1000;
+        const elapsedSec = Math.max(0, (nowMs - startMs) / 1000);
 
-        // 1. 推进阻尼轨道镜头（窄屏手机自动拉远焦距保证整座 3D 书桌与左右墙面全貌入画）
+        // 1. 轨道相机与作品专属跳转 3D 推镜聚焦融合！
         orbitRef.current = stepOrbitState(orbitRef.current, dtSec);
         const cur = orbitRef.current.current;
-        const aspectPullback = camera.aspect < 1.15 ? (1.15 - camera.aspect) * 5.9 : 0;
+        const aspectPullback = camera.aspect < 1.15 ? (1.15 - camera.aspect) * 5.2 : 0;
+
+        const fId = livePropsRef.current.focusWorkId;
+        const targetZoomBlend = fId ? 1 : 0;
+        focusZoomBlend += (targetZoomBlend - focusZoomBlend) * (1 - Math.exp(-8.5 * dtSec));
+
+        if (fId) {
+          diorama.getAnchorWorldPosition(fId, desiredLook);
+          desiredLook.y -= 0.18;
+        } else {
+          desiredLook.set(SCENE_LOOK_AT.x, SCENE_LOOK_AT.y - 0.08, SCENE_LOOK_AT.z);
+        }
+        lookTarget.lerp(desiredLook, 1 - Math.exp(-9.0 * dtSec));
+
+        const zoomedDistance =
+          (cur.distance - 0.55 + aspectPullback) * (1 - focusZoomBlend * 0.36);
         const camPos = orbitToCartesian(
-          { ...cur, distance: cur.distance + aspectPullback },
-          pointerNdcRef.current.x,
-          pointerNdcRef.current.y
+          { ...cur, distance: Math.max(2.4, zoomedDistance) },
+          pointerNdcRef.current.x * (1 - focusZoomBlend),
+          pointerNdcRef.current.y * (1 - focusZoomBlend)
         );
         camera.position.set(camPos.x, camPos.y, camPos.z);
-        camera.lookAt(SCENE_LOOK_AT.x, SCENE_LOOK_AT.y, SCENE_LOOK_AT.z);
+        camera.lookAt(lookTarget);
+
+        const targetFov = baseFovRef.current - focusZoomBlend * 12;
+        if (Math.abs(camera.fov - targetFov) > 0.04) {
+          camera.fov = targetFov;
+          camera.updateProjectionMatrix();
+        }
 
         const rotated = isOrbitRotatedAway(orbitRef.current.target);
         if (rotated !== wasRotatedRef.current) {
@@ -188,7 +306,7 @@ export function SpatialDeskStage({
           livePropsRef.current.onOrbitMovedChange(rotated);
         }
 
-        // 2. 更新 3D 场景动画（屏幕匹克球、花瓣呼吸、主角 180° 转椅与挥手）
+        // 2. 驱动双手实时敲键盘 & 滑动鼠标、屏幕球赛、绿绒蒿呼吸与主角转身挥手
         diorama.updateFrame(
           elapsedSec,
           dtSec,
@@ -196,18 +314,18 @@ export function SpatialDeskStage({
           livePropsRef.current.characterPhase
         );
 
-        // 3. 实时投影当前悬停 3D 物件锚点至屏幕百分比，驱动悬浮导览卡丝滑跟随
+        // 3. 投影悬停 3D 物件位置驱动硬朗街机像素导览卡
         const hov = livePropsRef.current.hoveredTarget;
         if (hov && bubbleRef.current) {
           diorama.getAnchorWorldPosition(hov, projVec);
           projVec.project(camera);
           const leftPct = clampVal((projVec.x * 0.5 + 0.5) * 100, 16, 84);
-          const topPct = clampVal((-projVec.y * 0.5 + 0.5) * 100, 14, 78);
+          const topPct = clampVal((-projVec.y * 0.5 + 0.5) * 100, 15, 76);
           bubbleRef.current.style.left = `${leftPct.toFixed(2)}%`;
           bubbleRef.current.style.top = `${topPct.toFixed(2)}%`;
         }
 
-        renderer.render(diorama.scene, camera);
+        composer.render();
       }
 
       rafId = window.requestAnimationFrame(animate);
@@ -217,7 +335,6 @@ export function SpatialDeskStage({
     return () => window.cancelAnimationFrame(rafId);
   }, [paused]);
 
-  // 3D 射线拾取辅助
   const raycastRef = useRef(new THREE.Raycaster());
   const mouseVecRef = useRef(new THREE.Vector2());
 
@@ -243,6 +360,7 @@ export function SpatialDeskStage({
   }, []);
 
   const handlePointerDown = useCallback((e: React.PointerEvent<HTMLCanvasElement>) => {
+    if (livePropsRef.current.focusWorkId) return;
     dragRef.current = {
       down: true,
       pointerId: e.pointerId,
@@ -255,12 +373,13 @@ export function SpatialDeskStage({
     try {
       e.currentTarget.setPointerCapture(e.pointerId);
     } catch {
-      // 忽略合成事件未绑定激活 pointerId 的情况
+      // 忽略合成事件异常
     }
   }, []);
 
   const handlePointerMove = useCallback(
     (e: React.PointerEvent<HTMLCanvasElement>) => {
+      if (livePropsRef.current.focusWorkId) return;
       const container = containerRef.current;
       if (container) {
         const rect = container.getBoundingClientRect();
@@ -307,8 +426,7 @@ export function SpatialDeskStage({
         // 忽略释放异常
       }
 
-      // 仅在非拖拽旋转（位移 <= 6px）时触发 3D 物件点击交互
-      if (wasDown && totalMoved <= DRAG_CLICK_THRESHOLD_PX) {
+      if (!livePropsRef.current.focusWorkId && wasDown && totalMoved <= DRAG_CLICK_THRESHOLD_PX) {
         const hit = pickTargetAt(e.clientX, e.clientY);
         if (hit) {
           onSelectTarget(hit);
@@ -319,6 +437,7 @@ export function SpatialDeskStage({
   );
 
   const handleWheel = useCallback((e: React.WheelEvent<HTMLCanvasElement>) => {
+    if (livePropsRef.current.focusWorkId) return;
     orbitRef.current.target = applyOrbitZoomDelta(orbitRef.current.target, e.deltaY);
   }, []);
 
@@ -329,7 +448,7 @@ export function SpatialDeskStage({
           ref={canvasRef}
           data-testid="pixel-desk-canvas"
           className={`spatial-webgl-canvas ${hoveredTarget ? 'is-pointer' : 'is-grab'}`}
-          aria-label="3D 空间互动创作者书桌：按住拖拽可在正面四周自由旋转视角，滚轮缩放，点击桌上与墙面的 5 件 3D 物品进入对应作品，点击书桌前的主角 180° 转身挥手打招呼"
+          aria-label="暗紫霓虹街机风 3D 体素互动书桌：按住拖拽可在正面四周自由旋转视角，滚轮缩放，点击桌上与墙面的 5 件立体像素物品触发专属过场进入对应作品，点击桌前主角 180° 转身挥手打招呼"
           onPointerDown={handlePointerDown}
           onPointerMove={handlePointerMove}
           onPointerUp={handlePointerUp}
@@ -344,13 +463,19 @@ export function SpatialDeskStage({
           onWheel={handleWheel}
         />
 
-        {/* 左下角轻量空间操控微提示 */}
+        {/* 四角暗紫霓虹街机双色像素装饰角框（复刻选定参考图 C 的品红/电青街机角框美学！） */}
+        <div className="synth-corner synth-corner--tl" aria-hidden="true" />
+        <div className="synth-corner synth-corner--tr" aria-hidden="true" />
+        <div className="synth-corner synth-corner--bl" aria-hidden="true" />
+        <div className="synth-corner synth-corner--br" aria-hidden="true" />
+
+        {/* 左下角街机像素操控微提示 */}
         <div className="spatial-orbit-hint" aria-hidden="true">
-          <span>🖱️ 按住拖拽四周旋转 · 滚轮缩放 · 点击 3D 物品体验作品</span>
+          <span>[DRAG] 正面四周旋转 · [SCROLL] 缩放 · [CLICK] 专属过场进入作品</span>
         </div>
 
-        {/* 悬停 3D 空间导览卡片 */}
-        {characterPhase !== 'greeting-front' && (
+        {/* 悬停 3D 体素物件像素导览卡 */}
+        {characterPhase !== 'greeting-front' && !focusWorkId && (
           <HoverBubble
             ref={bubbleRef}
             target={hoveredTarget}
@@ -360,9 +485,9 @@ export function SpatialDeskStage({
           />
         )}
 
-        {/* 主角 180° 转身挥手后弹出的个人自我介绍对话框 */}
+        {/* 主角 180° 转身挥手弹出的暗黑街机像素 RPG 对话框 */}
         <CreatorDialog
-          visible={characterPhase === 'greeting-front'}
+          visible={characterPhase === 'greeting-front' && !focusWorkId}
           pageIndex={dialogueIndex}
           onNext={onNextDialogue}
           onClose={onDismissDialogue}

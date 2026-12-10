@@ -1,462 +1,391 @@
 import * as THREE from 'three';
 
-function configureColorTexture(tex: THREE.CanvasTexture): THREE.CanvasTexture {
+function makeNearestTexture(canvas: HTMLCanvasElement): THREE.CanvasTexture {
+  const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = 8;
+  tex.magFilter = THREE.NearestFilter;
+  tex.minFilter = THREE.NearestFilter;
+  tex.generateMipmaps = false;
   tex.needsUpdate = true;
   return tex;
 }
 
-/** 温润天然橡木细木纹贴图（供 3D 书桌台面、抽屉、挂架与地图木框使用） */
-export function createWarmOakTexture(): THREE.CanvasTexture {
-  const canvas = document.createElement('canvas');
-  canvas.width = 512;
-  canvas.height = 512;
-  const ctx = canvas.getContext('2d')!;
+// 3x5 经典像素数字位图字库
+const PIXEL_DIGITS: Record<string, readonly string[]> = {
+  '0': ['111', '101', '101', '101', '111'],
+  '1': ['010', '110', '010', '010', '111'],
+  '2': ['111', '001', '111', '100', '111'],
+  '3': ['111', '001', '111', '001', '111'],
+  '4': ['101', '101', '111', '001', '001'],
+  '5': ['111', '100', '111', '001', '111'],
+  '6': ['111', '100', '111', '101', '111'],
+  '7': ['111', '001', '001', '010', '010'],
+  '8': ['111', '101', '111', '101', '111'],
+  '9': ['111', '101', '111', '001', '111'],
+  ':': ['0', '1', '0', '1', '0'],
+  '.': ['0', '0', '0', '0', '1'],
+  '-': ['000', '000', '111', '000', '000'],
+  P: ['111', '101', '111', '100', '100'],
+  A: ['010', '101', '111', '101', '101'],
+  D: ['110', '101', '101', '101', '110'],
+  L: ['100', '100', '100', '100', '111'],
+  E: ['111', '100', '110', '100', '111'],
+  S: ['111', '100', '111', '001', '111'],
+  H: ['101', '101', '111', '101', '101'],
+  I: ['111', '010', '010', '010', '111'],
+  F: ['111', '100', '110', '100', '100'],
+  T: ['111', '010', '010', '010', '010'],
+  N: ['101', '111', '111', '101', '101'],
+  O: ['111', '101', '101', '101', '111'],
+  B: ['110', '101', '110', '101', '110'],
+  C: ['111', '100', '100', '100', '111'],
+  U: ['101', '101', '101', '101', '111'],
+  M: ['101', '111', '101', '101', '101'],
+  ' ': ['00', '00', '00', '00', '00'],
+};
 
-  const grad = ctx.createLinearGradient(0, 0, 512, 512);
-  grad.addColorStop(0, '#DFAC77');
-  grad.addColorStop(0.5, '#D39B63');
-  grad.addColorStop(1, '#C98E56');
-  ctx.fillStyle = grad;
-  ctx.fillRect(0, 0, 512, 512);
-
-  // 自然细腻木纹纤维条
-  for (let i = 0; i < 180; i++) {
-    const y = (i * 2.9) % 512;
-    const alpha = 0.035 + (i % 5) * 0.012;
-    ctx.fillStyle = i % 2 === 0 ? `rgba(116, 68, 28, ${alpha})` : `rgba(255, 232, 198, ${alpha})`;
-    ctx.fillRect(0, y, 512, 1 + (i % 2));
+function drawBitmapText(
+  ctx: CanvasRenderingContext2D,
+  text: string,
+  startX: number,
+  startY: number,
+  color: string,
+  scale = 1
+): void {
+  ctx.fillStyle = color;
+  let cursorX = Math.round(startX);
+  const baseY = Math.round(startY);
+  for (const ch of text.toUpperCase()) {
+    const glyph = PIXEL_DIGITS[ch];
+    if (!glyph) {
+      cursorX += 3 * scale;
+      continue;
+    }
+    for (let r = 0; r < glyph.length; r++) {
+      const row = glyph[r];
+      for (let c = 0; c < row.length; c++) {
+        if (row[c] === '1') {
+          ctx.fillRect(cursorX + c * scale, baseY + r * scale, scale, scale);
+        }
+      }
+    }
+    cursorX += (glyph[0].length + 1) * scale;
   }
-  // 柔和年轮弧纹
-  ctx.strokeStyle = 'rgba(122, 72, 32, 0.07)';
-  ctx.lineWidth = 2;
-  for (let k = 0; k < 9; k++) {
-    ctx.beginPath();
-    ctx.moveTo(0, 42 + k * 54);
-    ctx.bezierCurveTo(160, 28 + k * 54, 340, 58 + k * 54, 512, 40 + k * 54);
-    ctx.stroke();
-  }
-
-  const tex = new THREE.CanvasTexture(canvas);
-  tex.wrapS = THREE.RepeatWrapping;
-  tex.wrapT = THREE.RepeatWrapping;
-  return configureColorTexture(tex);
 }
 
-/** 喜马拉雅冰川蓝大花绿绒蒿（息生 E-FLOWER）真实放射叶脉花瓣贴图 */
-export function createMeconopsisPetalTexture(): THREE.CanvasTexture {
-  const canvas = document.createElement('canvas');
-  canvas.width = 256;
-  canvas.height = 256;
-  const ctx = canvas.getContext('2d')!;
-
-  // 从花瓣基部深靛紫渐变至中部冰川天蓝再到边缘清透浅冰蓝
-  const grad = ctx.createLinearGradient(128, 250, 128, 8);
-  grad.addColorStop(0, '#28256B');
-  grad.addColorStop(0.24, '#3955B8');
-  grad.addColorStop(0.62, '#5DA9EB');
-  grad.addColorStop(0.88, '#8CCAF8');
-  grad.addColorStop(1, '#BCE3FF');
-  ctx.fillStyle = grad;
-  ctx.fillRect(0, 0, 256, 256);
-
-  // 细腻丝绸纵向花瓣脉络（还原绿绒蒿皱绸质感）
-  for (let i = -18; i <= 18; i++) {
-    const xTop = 128 + i * 6.8;
-    const xBot = 128 + i * 2.1;
-    ctx.strokeStyle =
-      i % 2 === 0 ? 'rgba(255, 255, 255, 0.16)' : 'rgba(30, 54, 130, 0.14)';
-    ctx.lineWidth = 1.3;
-    ctx.beginPath();
-    ctx.moveTo(xBot, 252);
-    ctx.quadraticCurveTo((xBot + xTop) * 0.5, 126, xTop, 6);
-    ctx.stroke();
+/** 用整数扫描线填充像素梯形（零抗锯齿毛边） */
+function fillPixelTrapezoid(
+  ctx: CanvasRenderingContext2D,
+  topY: number,
+  botY: number,
+  topLeftX: number,
+  topRightX: number,
+  botLeftX: number,
+  botRightX: number,
+  color: string
+): void {
+  ctx.fillStyle = color;
+  const h = Math.max(1, botY - topY);
+  for (let y = topY; y <= botY; y++) {
+    const t = (y - topY) / h;
+    const lx = Math.round(topLeftX + (botLeftX - topLeftX) * t);
+    const rx = Math.round(topRightX + (botRightX - topRightX) * t);
+    ctx.fillRect(lx, y, Math.max(1, rx - lx + 1), 1);
   }
-
-  return configureColorTexture(new THREE.CanvasTexture(canvas));
 }
 
-/** REMOD V5.0 模块化智能遥控器正面高精面板贴图（莫兰迪绿模块头 + 隐藏状态带 + 圆形 OK 键） */
-export function createRemodPanelTexture(): THREE.CanvasTexture {
+/** 整数 Bresenham 像素直线 */
+function drawPixelLine(
+  ctx: CanvasRenderingContext2D,
+  x0: number,
+  y0: number,
+  x1: number,
+  y1: number,
+  color: string
+): void {
+  ctx.fillStyle = color;
+  let ix0 = Math.round(x0);
+  let iy0 = Math.round(y0);
+  const ix1 = Math.round(x1);
+  const iy1 = Math.round(y1);
+  const dx = Math.abs(ix1 - ix0);
+  const dy = Math.abs(iy1 - iy0);
+  const sx = ix0 < ix1 ? 1 : -1;
+  const sy = iy0 < iy1 ? 1 : -1;
+  let err = dx - dy;
+
+  while (true) {
+    ctx.fillRect(ix0, iy0, 1, 1);
+    if (ix0 === ix1 && iy0 === iy1) break;
+    const e2 = 2 * err;
+    if (e2 > -dy) {
+      err -= dy;
+      ix0 += sx;
+    }
+    if (e2 < dx) {
+      err += dx;
+      iy0 += sy;
+    }
+  }
+}
+
+/**
+ * 1. REMOD V5.0 遥控器正面像素 OLED 屏贴图 (32x52 纯像素 NearestFilter)
+ */
+export function createRemodPixelScreenTexture(): THREE.CanvasTexture {
   const canvas = document.createElement('canvas');
-  canvas.width = 256;
-  canvas.height = 512;
+  canvas.width = 32;
+  canvas.height = 52;
   const ctx = canvas.getContext('2d')!;
+  ctx.imageSmoothingEnabled = false;
 
-  // 纯白细腻磨砂机身底色
-  ctx.fillStyle = '#F7F8FA';
-  ctx.fillRect(0, 0, 256, 512);
+  // 外壳浅白面板
+  ctx.fillStyle = '#f8fafc';
+  ctx.fillRect(0, 0, 32, 52);
 
-  // 上半部可换遥控头：莫兰迪鼠尾草绿 (#92B1A1) 外框
-  ctx.fillStyle = '#96B4A5';
-  ctx.beginPath();
-  ctx.roundRect(14, 14, 228, 214, 28);
-  ctx.fill();
+  // 顶部莫兰迪鼠尾草绿像素磁吸指示条
+  ctx.fillStyle = '#92b1a1';
+  ctx.fillRect(3, 2, 26, 4);
+  ctx.fillStyle = '#6f9080';
+  ctx.fillRect(3, 6, 26, 1);
 
-  // 内部 2x2 模块舱槽底衬
-  ctx.fillStyle = '#DFE9E4';
-  ctx.beginPath();
-  ctx.roundRect(26, 26, 204, 190, 20);
-  ctx.fill();
-
-  // 上排 2×1 长滑块模块（音量 35%）
-  ctx.fillStyle = '#FAFBFC';
-  ctx.beginPath();
-  ctx.roundRect(30, 30, 196, 88, 16);
-  ctx.fill();
-  ctx.strokeStyle = '#334155';
-  ctx.lineWidth = 3;
-  // 扬声器小图标
-  ctx.beginPath();
-  ctx.moveTo(50, 68);
-  ctx.lineTo(58, 68);
-  ctx.lineTo(67, 59);
-  ctx.lineTo(67, 83);
-  ctx.lineTo(58, 74);
-  ctx.lineTo(50, 74);
-  ctx.closePath();
-  ctx.stroke();
-  ctx.fillStyle = '#64748B';
-  ctx.font = 'bold 14px sans-serif';
-  ctx.fillText('35%', 48, 104);
-  // 滑槽
-  ctx.fillStyle = '#CBD5E1';
-  ctx.beginPath();
-  ctx.roundRect(96, 70, 108, 6, 3);
-  ctx.fill();
-  ctx.fillStyle = '#5F9E89';
-  ctx.beginPath();
-  ctx.roundRect(96, 70, 44, 6, 3);
-  ctx.fill();
-
-  // 左下 1×1 方模块（音响/场景键）
-  ctx.fillStyle = '#FAFBFC';
-  ctx.beginPath();
-  ctx.roundRect(30, 124, 95, 88, 16);
-  ctx.fill();
-  ctx.strokeStyle = '#1E293B';
-  ctx.lineWidth = 3;
-  ctx.strokeRect(64, 148, 26, 40);
-  ctx.beginPath();
-  ctx.arc(77, 160, 4, 0, Math.PI * 2);
-  ctx.arc(77, 176, 6, 0, Math.PI * 2);
-  ctx.stroke();
-
-  // 右下 1×1 旋钮底盘与翠青刻度亮弧
-  ctx.fillStyle = '#FAFBFC';
-  ctx.beginPath();
-  ctx.roundRect(131, 124, 95, 88, 16);
-  ctx.fill();
-  ctx.strokeStyle = '#10B981';
-  ctx.lineWidth = 4;
-  ctx.beginPath();
-  ctx.arc(178, 168, 28, -Math.PI * 0.75, Math.PI * 0.45);
-  ctx.stroke();
-
-  // 中部隐藏式显示带（Wi-Fi · 78% · 客厅图标 · 19:42）
-  ctx.fillStyle = '#EEF1F5';
-  ctx.beginPath();
-  ctx.roundRect(32, 244, 192, 28, 8);
-  ctx.fill();
-  ctx.fillStyle = '#475569';
-  ctx.font = '600 12px monospace';
-  ctx.fillText('WiFi 78%   [LIVING]   19:42', 42, 262);
-
-  // 下半部圆形 OK 方向键环
-  ctx.fillStyle = '#F0F3F7';
-  ctx.strokeStyle = '#D5DCE6';
-  ctx.lineWidth = 2.5;
-  ctx.beginPath();
-  ctx.arc(128, 352, 62, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.stroke();
-
-  ctx.fillStyle = '#FFFFFF';
-  ctx.beginPath();
-  ctx.arc(128, 352, 26, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.stroke();
-
+  // 深色像素 OLED 屏幕区
+  ctx.fillStyle = '#0f172a';
+  ctx.fillRect(4, 9, 24, 18);
   ctx.fillStyle = '#334155';
-  ctx.font = 'bold 16px sans-serif';
-  ctx.textAlign = 'center';
-  ctx.fillText('OK', 128, 358);
-  ctx.font = 'bold 14px sans-serif';
-  ctx.fillText('▲', 128, 310);
-  ctx.fillText('▼', 128, 403);
-  ctx.fillText('◀', 82, 357);
-  ctx.fillText('▶', 174, 357);
+  ctx.fillRect(4, 9, 24, 1);
 
-  // 返回键与电源键
-  for (const [cy, label] of [
-    [440, '↩'],
-    [480, '⏻'],
-  ] as const) {
-    ctx.fillStyle = '#F1F4F8';
-    ctx.beginPath();
-    ctx.arc(128, cy, 15, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
-    ctx.fillStyle = '#475569';
-    ctx.font = 'bold 14px sans-serif';
-    ctx.fillText(label, 128, cy + 5);
-  }
+  // 屏幕内青色像素状态点 + 24 度像素字
+  ctx.fillStyle = '#38bdf8';
+  ctx.fillRect(6, 12, 2, 2);
+  ctx.fillRect(9, 12, 5, 1);
+  drawBitmapText(ctx, '24', 7, 17, '#f8fafc', 1);
+  // 摄氏度小像素圈
+  ctx.fillStyle = '#38bdf8';
+  ctx.fillRect(16, 17, 2, 2);
+  ctx.fillStyle = '#22d3ee';
+  ctx.fillRect(21, 16, 4, 6);
+  ctx.fillStyle = '#0f172a';
+  ctx.fillRect(22, 17, 2, 4);
 
-  return configureColorTexture(new THREE.CanvasTexture(canvas));
+  // 中部触控槽像素刻度
+  ctx.fillStyle = '#e2e8f0';
+  ctx.fillRect(5, 30, 22, 5);
+  ctx.fillStyle = '#92b1a1';
+  ctx.fillRect(6, 31, 13, 3);
+
+  // 底部十字导航像素点位
+  ctx.fillStyle = '#cbd5e1';
+  ctx.fillRect(15, 39, 2, 2);
+  ctx.fillRect(15, 47, 2, 2);
+  ctx.fillRect(10, 43, 2, 2);
+  ctx.fillRect(20, 43, 2, 2);
+  ctx.fillStyle = '#64748b';
+  ctx.fillRect(14, 42, 4, 4);
+
+  return makeNearestTexture(canvas);
 }
 
-/** 网上天商 · 天津商业大学 3D 校园沙盘底图纹理（配合上方真实 3D 凸起建筑块与镜面双子湖） */
-export function createTucCampusMapTexture(): THREE.CanvasTexture {
+/**
+ * 2. 《网上天商 · 天津商业大学 3D 校园地图》暗紫霓虹街机版像素底图 (144x96 纯像素 NearestFilter)
+ */
+export function createCampusMapPixelTexture(): THREE.CanvasTexture {
   const canvas = document.createElement('canvas');
-  canvas.width = 640;
-  canvas.height = 420;
+  canvas.width = 144;
+  canvas.height = 96;
   const ctx = canvas.getContext('2d')!;
+  ctx.imageSmoothingEnabled = false;
 
-  // 象牙米白建筑沙盘底板
-  ctx.fillStyle = '#F7F4EC';
-  ctx.fillRect(0, 0, 640, 420);
+  // 深紫暗夜数字孪生底板
+  ctx.fillStyle = '#0d0b1a';
+  ctx.fillRect(0, 0, 144, 96);
 
-  // 细腻经纬测量网格
-  ctx.strokeStyle = 'rgba(30, 58, 138, 0.07)';
-  ctx.lineWidth = 1;
-  for (let x = 32; x < 640; x += 32) {
-    ctx.beginPath();
-    ctx.moveTo(x, 0);
-    ctx.lineTo(x, 420);
-    ctx.stroke();
-  }
-  for (let y = 32; y < 420; y += 32) {
-    ctx.beginPath();
-    ctx.moveTo(0, y);
-    ctx.lineTo(640, y);
-    ctx.stroke();
+  // 园区微暗绿蓝体素地块
+  ctx.fillStyle = '#151830';
+  ctx.fillRect(8, 16, 56, 70);
+  ctx.fillRect(70, 18, 64, 66);
+
+  // 全息网格点阵
+  ctx.fillStyle = '#24294d';
+  for (let y = 16; y < 86; y += 6) {
+    for (let x = 8; x < 136; x += 6) {
+      ctx.fillRect(x, y, 1, 1);
+    }
   }
 
-  // 校园生态绿地片区（还原天商平面轮廓）
-  ctx.fillStyle = '#BCE5C5';
-  ctx.beginPath();
-  ctx.roundRect(44, 54, 186, 308, 26);
-  ctx.fill();
-  ctx.beginPath();
-  ctx.roundRect(236, 44, 340, 326, 20);
-  ctx.fill();
+  // 霓虹双色校园主干道路网（品红动脉 + 电青支路，呼应暗紫霓虹街机配色！）
+  ctx.fillStyle = '#312e59';
+  for (const ry of [28, 52, 74]) {
+    ctx.fillRect(6, ry, 132, 3);
+  }
+  for (const rx of [36, 68, 102, 126]) {
+    ctx.fillRect(rx, 14, 3, 74);
+  }
 
-  // 校园主干道十字环网
-  ctx.strokeStyle = '#FFFFFF';
-  ctx.lineWidth = 12;
-  ctx.beginPath();
-  // 东西主轴（西门 -> 双子湖环岛 -> 主校门）
-  ctx.moveTo(32, 224);
-  ctx.lineTo(606, 224);
-  // 南北中轴
-  ctx.moveTo(234, 42);
-  ctx.lineTo(234, 378);
-  ctx.moveTo(368, 48);
-  ctx.lineTo(368, 376);
-  ctx.moveTo(494, 58);
-  ctx.lineTo(494, 368);
-  ctx.stroke();
+  // 霓虹品红与电光青像素流光路网高光
+  ctx.fillStyle = '#f43f5e';
+  ctx.fillRect(8, 53, 62, 1);
+  ctx.fillRect(69, 28, 1, 26);
+  ctx.fillStyle = '#38bdf8';
+  ctx.fillRect(70, 29, 64, 1);
+  ctx.fillRect(103, 29, 1, 46);
+  ctx.fillRect(37, 53, 1, 23);
 
-  // 双子湖中央环岛广场
-  ctx.fillStyle = '#FFFFFF';
-  ctx.beginPath();
-  ctx.arc(234, 224, 22, 0, Math.PI * 2);
-  ctx.fill();
+  // 顶部像素标题栏 TUC 3D
+  ctx.fillStyle = '#191330';
+  ctx.fillRect(8, 5, 44, 7);
+  ctx.fillStyle = '#38bdf8';
+  ctx.fillRect(8, 5, 2, 7);
+  drawBitmapText(ctx, 'TUC 3D', 13, 6, '#38bdf8', 1);
 
-  // 左上角标题铭牌与东门主校门标注
-  ctx.fillStyle = '#1E3A8A';
-  ctx.font = 'bold 18px sans-serif';
-  ctx.fillText('天津商业大学 · 3D CAMPUS', 26, 32);
-  ctx.fillStyle = '#DC2626';
-  ctx.font = 'bold 14px sans-serif';
-  ctx.fillText('主校门 ▶', 554, 214);
+  // 东门霓虹红标
+  ctx.fillStyle = '#f43f5e';
+  ctx.fillRect(131, 49, 5, 5);
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(133, 51, 1, 1);
 
-  return configureColorTexture(new THREE.CanvasTexture(canvas));
+  return makeNearestTexture(canvas);
 }
 
-/** 实时动态显示器画面：《破界匹克球 · PADDLE SHIFT 3D》（炽阳红土大满贯馆 + 金拱顶 + 悬浮机甲对打） */
-export interface DynamicScreenSurface {
+export interface PickleballScreenAnimator {
   texture: THREE.CanvasTexture;
   update: (timeSec: number) => void;
 }
 
-export function createPickleballDynamicScreen(): DynamicScreenSurface {
+/**
+ * 3. 《破界匹克球 PADDLE SHIFT 3D》160x90 纯正 16-bit 像素实时对打屏幕动画
+ */
+export function createPickleballScreenAnimator(): PickleballScreenAnimator {
+  const W = 160;
+  const H = 90;
   const canvas = document.createElement('canvas');
-  canvas.width = 512;
-  canvas.height = 288;
+  canvas.width = W;
+  canvas.height = H;
   const ctx = canvas.getContext('2d')!;
-  const texture = configureColorTexture(new THREE.CanvasTexture(canvas));
+  ctx.imageSmoothingEnabled = false;
+  const texture = makeNearestTexture(canvas);
 
-  const update = (timeSec: number) => {
-    // 1. 阳光清透浅冰蓝天空与赛场环景
-    const sky = ctx.createLinearGradient(0, 0, 0, 150);
-    sky.addColorStop(0, '#7DD3FC');
-    sky.addColorStop(1, '#E0F7FA');
-    ctx.fillStyle = sky;
-    ctx.fillRect(0, 0, 512, 130);
+  let lastFrameStep = -1;
 
-    // 远景阳光草坪看台
-    ctx.fillStyle = '#9AE6B4';
-    ctx.fillRect(0, 114, 512, 174);
+  const update = (rawTimeSec: number) => {
+    const timeSec = Math.max(0, rawTimeSec);
+    // 锁定 20fps 经典像素帧率感，且大幅节省纹理上传开销
+    const step = Math.floor(timeSec * 20);
+    if (step === lastFrameStep) return;
+    lastFrameStep = step;
 
-    // 炽阳红土大满贯馆标志性黄金双拱顶
-    ctx.strokeStyle = '#F59E0B';
-    ctx.lineWidth = 9;
-    ctx.beginPath();
-    ctx.arc(160, 126, 118, Math.PI * 1.08, Math.PI * 1.88);
-    ctx.stroke();
-    ctx.beginPath();
-    ctx.arc(352, 126, 118, Math.PI * 1.12, Math.PI * 1.92);
-    ctx.stroke();
-    ctx.strokeStyle = '#FDE68A';
-    ctx.lineWidth = 3;
-    ctx.beginPath();
-    ctx.arc(160, 126, 118, Math.PI * 1.08, Math.PI * 1.88);
-    ctx.stroke();
-    ctx.beginPath();
-    ctx.arc(352, 126, 118, Math.PI * 1.12, Math.PI * 1.92);
-    ctx.stroke();
+    // 1. 暗夜赛场看台（避免纯白天空在暗紫霓虹房间内触发过曝炫光，契合演示图 C 显示器质感！）
+    ctx.fillStyle = '#141e38';
+    ctx.fillRect(0, 0, W, 18);
+    ctx.fillStyle = '#1b284a';
+    ctx.fillRect(0, 18, W, 10);
 
-    // 2. 3D 透视梯形皇家蓝外场 (#1E40AF -> #2563EB)
-    ctx.fillStyle = '#2563EB';
-    ctx.beginPath();
-    ctx.moveTo(104, 118);
-    ctx.lineTo(408, 118);
-    ctx.lineTo(476, 266);
-    ctx.lineTo(36, 266);
-    ctx.closePath();
-    ctx.fill();
+    // 像素看台阶梯 + 欢呼像素小观众
+    ctx.fillStyle = '#1e3a8a';
+    ctx.fillRect(8, 20, 144, 14);
+    ctx.fillStyle = '#2563eb';
+    ctx.fillRect(12, 23, 136, 3);
+    ctx.fillRect(10, 28, 140, 3);
 
-    // 3D 透视内赛场（皇家蓝发球区 + 珊瑚红土 Kitchen 非截击区）
-    ctx.fillStyle = '#3B82F6';
-    ctx.beginPath();
-    ctx.moveTo(138, 134);
-    ctx.lineTo(374, 134);
-    ctx.lineTo(426, 248);
-    ctx.lineTo(86, 248);
-    ctx.closePath();
-    ctx.fill();
+    const crowdColors = ['#facc15', '#fb7185', '#38bdf8', '#4ade80', '#e2e8f0'];
+    for (let i = 0; i < 22; i++) {
+      const cx = 16 + i * 6;
+      const bounce = (i + Math.floor(step / 4)) % 3 === 0 ? -1 : 0;
+      ctx.fillStyle = crowdColors[i % crowdColors.length];
+      ctx.fillRect(cx, 20 + (i % 2) * 5 + bounce, 2, 3);
+    }
 
-    // 中央罗兰加洛斯红土/珊瑚橙 Kitchen 区
-    ctx.fillStyle = '#EA580C';
-    ctx.beginPath();
-    ctx.moveTo(216, 134);
-    ctx.lineTo(296, 134);
-    ctx.lineTo(312, 248);
-    ctx.lineTo(200, 248);
-    ctx.closePath();
-    ctx.fill();
+    // 赛场深青绿专业围地（亮度克制，不炸 Bloom）
+    ctx.fillStyle = '#1e4d40';
+    ctx.fillRect(0, 34, W, H - 34);
+    ctx.fillStyle = '#184035';
+    for (let y = 36; y < H; y += 6) {
+      ctx.fillRect(0, y, W, 2);
+    }
 
-    // 球场白色标准边线与中线
-    ctx.strokeStyle = '#FFFFFF';
-    ctx.lineWidth = 2.4;
-    ctx.beginPath();
-    ctx.moveTo(138, 134);
-    ctx.lineTo(374, 134);
-    ctx.lineTo(426, 248);
-    ctx.lineTo(86, 248);
-    ctx.closePath();
-    ctx.moveTo(112, 191);
-    ctx.lineTo(206, 191);
-    ctx.moveTo(306, 191);
-    ctx.lineTo(400, 191);
-    ctx.stroke();
+    // 顶部像素计分牌
+    ctx.fillStyle = '#0f172a';
+    ctx.fillRect(42, 3, 76, 11);
+    ctx.fillStyle = '#38bdf8';
+    ctx.fillRect(43, 4, 74, 1);
+    drawBitmapText(ctx, 'PADDLE 11:09', 47, 6, '#f8fafc', 1);
 
-    // 立体半透明球网
-    ctx.fillStyle = 'rgba(15, 23, 42, 0.55)';
-    ctx.fillRect(253, 122, 6, 132);
-    ctx.fillStyle = '#FFFFFF';
-    ctx.fillRect(254, 120, 4, 132);
+    // 2. 整数扫描线透视蓝色球场 + 橙色非截击厨房区 (NVZ)
+    fillPixelTrapezoid(ctx, 40, 81, 36, 124, 14, 146, '#2563eb');
+    fillPixelTrapezoid(ctx, 40, 81, 65, 95, 59, 101, '#f97316');
 
-    // 3. 左右悬浮科幻机甲球员实时挥拍对打
-    const cycle = (timeSec * 0.92) % 2;
-    const p = cycle < 1 ? cycle : 2 - cycle;
-    const leftY = 184 + Math.sin(timeSec * 2.6) * 26;
-    const rightY = 184 + Math.cos(timeSec * 2.6) * 26;
+    // 球场白色像素边线
+    drawPixelLine(ctx, 36, 40, 124, 40, '#ffffff');
+    drawPixelLine(ctx, 14, 81, 146, 81, '#ffffff');
+    drawPixelLine(ctx, 36, 40, 14, 81, '#ffffff');
+    drawPixelLine(ctx, 124, 40, 146, 81, '#ffffff');
+    drawPixelLine(ctx, 65, 40, 59, 81, '#ffffff');
+    drawPixelLine(ctx, 95, 40, 101, 81, '#ffffff');
+    drawPixelLine(ctx, 30, 60, 62, 60, '#ffffff');
+    drawPixelLine(ctx, 98, 60, 130, 60, '#ffffff');
 
-    // 左侧：翠影·疾风号（翡翠绿 #00C864 + 太阳金 #FFB000）
-    ctx.fillStyle = 'rgba(0,0,0,0.25)';
-    ctx.beginPath();
-    ctx.ellipse(130, leftY + 18, 13, 5, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = '#00C864';
-    ctx.beginPath();
-    ctx.roundRect(120, leftY - 12, 20, 26, 8);
-    ctx.fill();
-    ctx.fillStyle = '#FFB000';
-    ctx.beginPath();
-    ctx.arc(130, leftY - 18, 10, 0, Math.PI * 2);
-    ctx.fill();
-    // 翠刃球拍
-    ctx.fillStyle = '#10B981';
-    ctx.strokeStyle = '#FBBF24';
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.ellipse(146, leftY - 4, 7, 10, 0.3, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
+    // 中央立体像素球网
+    ctx.fillStyle = '#0f172a';
+    ctx.fillRect(79, 36, 2, 47);
+    ctx.fillStyle = '#e2e8f0';
+    for (let y = 37; y <= 81; y += 2) {
+      ctx.fillRect(80, y, 1, 1);
+    }
 
-    // 右侧：零号·白星（纯白 + 电光钴蓝）
-    ctx.fillStyle = 'rgba(0,0,0,0.25)';
-    ctx.beginPath();
-    ctx.ellipse(382, rightY + 18, 13, 5, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = '#F8FAFC';
-    ctx.beginPath();
-    ctx.roundRect(372, rightY - 12, 20, 26, 8);
-    ctx.fill();
-    ctx.fillStyle = '#2563EB';
-    ctx.beginPath();
-    ctx.arc(382, rightY - 18, 10, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = '#38BDF8';
-    ctx.beginPath();
-    ctx.ellipse(366, rightY - 4, 7, 10, -0.3, 0, Math.PI * 2);
-    ctx.fill();
+    // 3. 左右 16-bit 像素球员跑动挥拍与荧光球弧线对拉
+    const cycle = (timeSec * 1.45) % 2;
+    const u = cycle < 1 ? cycle : 2 - cycle;
+    const leftZ = Math.round(54 + Math.sin(timeSec * 2.2) * 10);
+    const rightZ = Math.round(62 + Math.cos(timeSec * 2.0) * 10);
 
-    // 4. 实时抛物线飞行的荧光青柠匹克球 + 气动弧线尾迹
-    const ballX = 148 + p * 216;
-    const arcLift = Math.sin(p * Math.PI) * 42;
-    const groundY = leftY * (1 - p) + rightY * p;
-    const ballY = groundY - arcLift;
+    const drawPixelPlayer = (px: number, py: number, shirt: string, paddle: string, dir: 1 | -1) => {
+      // 像素阴影
+      ctx.fillStyle = 'rgba(15,23,42,0.35)';
+      ctx.fillRect(px - 3, py + 1, 7, 2);
+      // 双腿
+      ctx.fillStyle = '#1e293b';
+      ctx.fillRect(px - 2, py - 2, 2, 3);
+      ctx.fillRect(px + 1, py - 2, 2, 3);
+      // 球衣
+      ctx.fillStyle = shirt;
+      ctx.fillRect(px - 3, py - 8, 7, 6);
+      // 头部 + 发带
+      ctx.fillStyle = '#fde2c8';
+      ctx.fillRect(px - 2, py - 13, 5, 5);
+      ctx.fillStyle = '#18181b';
+      ctx.fillRect(px - 2, py - 14, 5, 2);
+      ctx.fillStyle = paddle;
+      ctx.fillRect(px - 2, py - 12, 5, 1);
+      // 像素匹克球拍
+      const swing = dir === 1 ? (cycle < 0.25 ? 2 : 0) : cycle > 0.75 && cycle < 1.25 ? -2 : 0;
+      ctx.fillStyle = paddle;
+      ctx.fillRect(px + dir * 5 + swing, py - 9, 4, 4);
+      ctx.fillStyle = '#facc15';
+      ctx.fillRect(px + dir * 4, py - 7, 2, 1);
+    };
 
-    ctx.fillStyle = 'rgba(15, 23, 42, 0.28)';
-    ctx.beginPath();
-    ctx.ellipse(ballX, groundY + 12, 7, 3, 0, 0, Math.PI * 2);
-    ctx.fill();
+    drawPixelPlayer(34, leftZ, '#10b981', '#fde047', 1);
+    drawPixelPlayer(124, rightZ, '#f43f5e', '#38bdf8', -1);
 
-    // 尾迹光晕
-    const glow = ctx.createRadialGradient(ballX, ballY, 2, ballX, ballY, 16);
-    glow.addColorStop(0, '#EEFF41');
-    glow.addColorStop(0.5, 'rgba(217, 255, 62, 0.55)');
-    glow.addColorStop(1, 'rgba(217, 255, 62, 0)');
-    ctx.fillStyle = glow;
-    ctx.beginPath();
-    ctx.arc(ballX, ballY, 16, 0, Math.PI * 2);
-    ctx.fill();
+    // 荧光黄像素匹克球与残影
+    const bx = Math.round(39 + (119 - 39) * u);
+    const groundY = Math.round(leftZ + (rightZ - leftZ) * u - 5);
+    const arc = Math.round(Math.sin(u * Math.PI) * 16);
+    const by = groundY - arc;
 
-    ctx.fillStyle = '#D9FF3E';
-    ctx.strokeStyle = '#0E2452';
-    ctx.lineWidth = 1.8;
-    ctx.beginPath();
-    ctx.arc(ballX, ballY, 6.5, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
-
-    // 5. 顶部清透浅彩玻璃记分牌 HUD
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.88)';
-    ctx.strokeStyle = '#0E2452';
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.roundRect(146, 14, 220, 32, 16);
-    ctx.fill();
-    ctx.stroke();
-
-    ctx.fillStyle = '#0E2452';
-    ctx.font = '900 13px sans-serif';
-    ctx.textAlign = 'center';
-    ctx.fillText('PADDLE SHIFT 3D  ·  10 : 09', 256, 35);
+    // 球影
+    ctx.fillStyle = 'rgba(15,23,42,0.35)';
+    ctx.fillRect(bx - 1, groundY + 2, 3, 2);
+    // 像素残影
+    const trailDir = cycle < 1 ? -1 : 1;
+    ctx.fillStyle = 'rgba(190,242,100,0.55)';
+    ctx.fillRect(bx + trailDir * 4, by + 1, 2, 2);
+    ctx.fillRect(bx + trailDir * 7, by + 2, 1, 1);
+    // 球体 (3x3 纯像素块)
+    ctx.fillStyle = '#a3e635';
+    ctx.fillRect(bx - 1, by - 1, 3, 3);
+    ctx.fillStyle = '#fefce8';
+    ctx.fillRect(bx - 1, by - 1, 1, 1);
 
     texture.needsUpdate = true;
   };
@@ -465,118 +394,184 @@ export function createPickleballDynamicScreen(): DynamicScreenSurface {
   return { texture, update };
 }
 
-/** 《白屿收藏馆 · ISLE BLANC》鎏金古典画框内的动态手绘壁画展厅微缩画心 */
-export function createIsleBlancDynamicCanvas(): DynamicScreenSurface {
-  const canvas = document.createElement('canvas');
-  canvas.width = 384;
-  canvas.height = 288;
-  const ctx = canvas.getContext('2d')!;
-  const texture = configureColorTexture(new THREE.CanvasTexture(canvas));
+export interface IsleBlancGalleryAnimator {
+  texture: THREE.CanvasTexture;
+  update: (timeSec: number) => void;
+}
 
-  const drawSlide = (idx: number) => {
+// 4x4 Bayer 像素有序抖动矩阵，用于实现纯正复古像素切画过渡
+const BAYER_4X4 = [
+  [0, 8, 2, 10],
+  [12, 4, 14, 6],
+  [3, 11, 1, 9],
+  [15, 7, 13, 5],
+];
+
+/**
+ * 4. 《白屿收藏馆 · ISLE BLANC》104x76 像素艺术馆藏画框（复刻真实馆藏：镜头微缩植物园 / 威尼斯湿壁拱廊 / 古典星盘）
+ */
+export function createIsleBlancGalleryAnimator(): IsleBlancGalleryAnimator {
+  const W = 104;
+  const H = 76;
+
+  // 预渲染 3 幅 104x76 纯像素馆藏画作离屏帧
+  const slides: HTMLCanvasElement[] = [0, 1, 2].map((idx) => {
+    const c = document.createElement('canvas');
+    c.width = W;
+    c.height = H;
+    const g = c.getContext('2d')!;
+    g.imageSmoothingEnabled = false;
+
+    // 米白古典卡纸衬边 (Passe-partout)
+    g.fillStyle = '#f6f1e7';
+    g.fillRect(0, 0, W, H);
+    g.fillStyle = '#dfd5c3';
+    g.fillRect(7, 6, W - 14, H - 18);
+
     if (idx === 0) {
-      // 展厅 I：古典穹顶壁画与白屿石雕光影
-      const g = ctx.createLinearGradient(0, 0, 384, 288);
-      g.addColorStop(0, '#EAE2D3');
-      g.addColorStop(0.5, '#D5C7B2');
-      g.addColorStop(1, '#9E8568');
-      ctx.fillStyle = g;
-      ctx.fillRect(0, 0, 384, 288);
+      // NO.01 古董旁轴镜头里的微型云雾植物园（对应白屿收藏馆首件藏品！）
+      g.fillStyle = '#232629';
+      g.fillRect(9, 8, W - 18, H - 22);
 
-      // 古典拱券与暖金天光
-      ctx.fillStyle = 'rgba(255, 248, 232, 0.78)';
-      ctx.beginPath();
-      ctx.arc(192, 148, 86, Math.PI, 0);
-      ctx.lineTo(278, 248);
-      ctx.lineTo(106, 248);
-      ctx.closePath();
-      ctx.fill();
+      // 镜头金属黑金筒身剖面
+      g.fillStyle = '#3f444a';
+      g.fillRect(24, 22, 56, 28);
+      // 黄铜对焦环
+      g.fillStyle = '#c8a256';
+      g.fillRect(28, 21, 7, 30);
+      g.fillRect(66, 23, 6, 26);
+      g.fillStyle = '#e8c97a';
+      g.fillRect(29, 22, 3, 10);
+      g.fillRect(67, 24, 3, 9);
+      // 镜头玻璃前组反光
+      g.fillStyle = '#64748b';
+      g.fillRect(20, 24, 5, 24);
+      g.fillStyle = '#cbd5e1';
+      g.fillRect(21, 26, 2, 9);
 
-      // 蓝金壁画天穹与白屿雕塑剪影
-      const sky = ctx.createRadialGradient(192, 128, 12, 192, 138, 84);
-      sky.addColorStop(0, '#FFF6DF');
-      sky.addColorStop(0.55, '#8EB4D0');
-      sky.addColorStop(1, '#4C6B8A');
-      ctx.fillStyle = sky;
-      ctx.beginPath();
-      ctx.arc(192, 148, 72, Math.PI, 0);
-      ctx.closePath();
-      ctx.fill();
-
-      ctx.fillStyle = '#FAF6EE';
-      ctx.beginPath();
-      ctx.arc(192, 152, 24, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillRect(172, 176, 40, 56);
-    } else if (idx === 1) {
-      // 展厅 II：鎏金植物标本与浮空云屿
-      const g = ctx.createLinearGradient(0, 0, 0, 288);
-      g.addColorStop(0, '#D8E3E7');
-      g.addColorStop(0.6, '#EDE6D8');
-      g.addColorStop(1, '#C5B49A');
-      ctx.fillStyle = g;
-      ctx.fillRect(0, 0, 384, 288);
-
-      ctx.fillStyle = '#FAF5EB';
-      ctx.beginPath();
-      ctx.ellipse(192, 138, 92, 34, 0, 0, Math.PI * 2);
-      ctx.fill();
-
-      ctx.strokeStyle = '#946D3E';
-      ctx.lineWidth = 3;
-      ctx.beginPath();
-      ctx.arc(192, 138, 58, 0, Math.PI * 2);
-      ctx.stroke();
-      ctx.fillStyle = '#946D3E';
-      ctx.beginPath();
-      ctx.arc(192, 138, 14, 0, Math.PI * 2);
-      ctx.fill();
-    } else {
-      // 展厅 III：文艺复兴星盘与深海静物
-      const g = ctx.createLinearGradient(0, 0, 384, 288);
-      g.addColorStop(0, '#232B3E');
-      g.addColorStop(0.6, '#3B4C6B');
-      g.addColorStop(1, '#7A6348');
-      ctx.fillStyle = g;
-      ctx.fillRect(0, 0, 384, 288);
-
-      ctx.strokeStyle = '#E5C389';
-      ctx.lineWidth = 2.4;
-      for (const r of [34, 58, 82]) {
-        ctx.beginPath();
-        ctx.arc(192, 136, r, 0, Math.PI * 2);
-        ctx.stroke();
+      // 剖开腔体内的暖金微缩植物园与螺旋梯
+      g.fillStyle = '#1b2e1e';
+      g.fillRect(38, 25, 25, 22);
+      g.fillStyle = '#3f6212';
+      g.fillRect(40, 35, 21, 11);
+      g.fillStyle = '#65a30d';
+      g.fillRect(41, 33, 7, 8);
+      g.fillRect(52, 31, 9, 10);
+      g.fillStyle = '#a3e635';
+      g.fillRect(43, 35, 3, 3);
+      g.fillStyle = '#fbbf24';
+      g.fillRect(48, 27, 3, 3);
+      g.fillRect(54, 29, 2, 2);
+      g.fillStyle = '#fef3c7';
+      g.fillRect(49, 28, 1, 1);
+      // 微缩黄铜螺旋梯像素点
+      g.fillStyle = '#d4af37';
+      for (let sy = 29; sy <= 43; sy += 3) {
+        g.fillRect(47 + (sy % 2) * 2, sy, 4, 1);
       }
-      ctx.fillStyle = '#FFF3D1';
-      ctx.beginPath();
-      ctx.arc(192, 136, 12, 0, Math.PI * 2);
-      ctx.fill();
+    } else if (idx === 1) {
+      // NO.12 威尼斯湿壁古典拱廊与柏树庭院
+      g.fillStyle = '#e7decb';
+      g.fillRect(9, 8, W - 18, H - 22);
+      // 湿壁斑驳像素点
+      g.fillStyle = '#d6c8ae';
+      for (let y = 10; y < 52; y += 5) {
+        for (let x = 12; x < 90; x += 9) {
+          g.fillRect(x, y, 3, 2);
+        }
+      }
+      // 像素拱门天光
+      g.fillStyle = '#93c5fd';
+      g.fillRect(34, 18, 36, 34);
+      g.fillStyle = '#bfdbfe';
+      g.fillRect(38, 14, 28, 6);
+      // 丝柏树像素剪影
+      g.fillStyle = '#365314';
+      g.fillRect(41, 26, 6, 24);
+      g.fillRect(42, 22, 4, 4);
+      g.fillRect(58, 29, 5, 21);
+      // 白石雕塑台
+      g.fillStyle = '#f8fafc';
+      g.fillRect(49, 36, 7, 16);
+      g.fillStyle = '#eab308';
+      g.fillRect(51, 31, 3, 4);
+    } else {
+      // NO.24 博物古今：深蓝天鹅绒黄金星盘
+      g.fillStyle = '#172554';
+      g.fillRect(9, 8, W - 18, H - 22);
+      // 黄金星盘像素同心环
+      g.fillStyle = '#d4af37';
+      g.fillRect(38, 16, 28, 2);
+      g.fillRect(38, 48, 28, 2);
+      g.fillRect(36, 18, 2, 30);
+      g.fillRect(66, 18, 2, 30);
+      g.fillStyle = '#facc15';
+      g.fillRect(44, 23, 16, 2);
+      g.fillRect(44, 41, 16, 2);
+      g.fillRect(42, 25, 2, 16);
+      g.fillRect(60, 25, 2, 16);
+      // 中心恒星与星点
+      g.fillStyle = '#fef08a';
+      g.fillRect(50, 31, 4, 4);
+      g.fillRect(20, 16, 2, 2);
+      g.fillRect(80, 22, 2, 2);
+      g.fillRect(24, 44, 1, 1);
+      g.fillRect(78, 42, 2, 2);
     }
 
-    // 羊皮纸卡纸内衬与白屿收藏馆金字铭文
-    ctx.strokeStyle = '#FAF6EE';
-    ctx.lineWidth = 22;
-    ctx.strokeRect(11, 11, 362, 266);
-    ctx.strokeStyle = '#946D3E';
-    ctx.lineWidth = 2;
-    ctx.strokeRect(24, 24, 336, 240);
+    // 底部博物馆铭牌像素字 ISLE BLANC
+    drawBitmapText(g, `ISLE BLANC 0${idx + 1}`, 21, H - 9, '#57534e', 1);
+    return c;
+  });
 
-    ctx.fillStyle = 'rgba(252, 249, 244, 0.92)';
-    ctx.fillRect(92, 224, 200, 28);
-    ctx.fillStyle = '#1C1916';
-    ctx.font = '600 13px Georgia, serif';
-    ctx.textAlign = 'center';
-    ctx.fillText('ISLE BLANC · 白屿收藏馆', 192, 243);
-  };
+  const slidePixels = slides.map((s) => s.getContext('2d')!.getImageData(0, 0, W, H));
 
-  let lastSlide = -1;
-  const update = (timeSec: number) => {
-    const idx = Math.floor(timeSec / 3.8) % 3;
-    if (idx !== lastSlide) {
-      lastSlide = idx;
-      drawSlide(idx);
-      texture.needsUpdate = true;
+  const outCanvas = document.createElement('canvas');
+  outCanvas.width = W;
+  outCanvas.height = H;
+  const outCtx = outCanvas.getContext('2d')!;
+  outCtx.imageSmoothingEnabled = false;
+  const outImg = outCtx.createImageData(W, H);
+  const texture = makeNearestTexture(outCanvas);
+
+  let lastKey = '';
+
+  const update = (rawTimeSec: number) => {
+    const timeSec = Math.max(0, rawTimeSec);
+    const period = 4.2;
+    const total = timeSec / period;
+    const idx = Math.floor(total) % slides.length;
+    const nextIdx = (idx + 1) % slides.length;
+    const local = total - Math.floor(total);
+    // 仅在末尾 18% 时间执行 16 级 Bayer 像素有序抖动切画，其余时间完全静止零开销
+    const ditherStep = local > 0.82 ? Math.min(16, Math.floor(((local - 0.82) / 0.18) * 17)) : 0;
+    const stateKey = `${idx}-${ditherStep}`;
+    if (stateKey === lastKey) return;
+    lastKey = stateKey;
+
+    const srcA = slidePixels[idx].data;
+    const srcB = slidePixels[nextIdx].data;
+    const dst = outImg.data;
+
+    if (ditherStep === 0) {
+      dst.set(srcA);
+    } else {
+      for (let y = 0; y < H; y++) {
+        const bayerRow = BAYER_4X4[y & 3];
+        for (let x = 0; x < W; x++) {
+          const p = (y * W + x) * 4;
+          const useNext = bayerRow[x & 3] < ditherStep;
+          const s = useNext ? srcB : srcA;
+          dst[p] = s[p];
+          dst[p + 1] = s[p + 1];
+          dst[p + 2] = s[p + 2];
+          dst[p + 3] = 255;
+        }
+      }
     }
+
+    outCtx.putImageData(outImg, 0, 0);
+    texture.needsUpdate = true;
   };
 
   update(0);
