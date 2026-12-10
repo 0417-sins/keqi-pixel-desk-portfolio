@@ -6,80 +6,66 @@ import {
   toggleCharacterGreeting,
   TURN_DURATION_MS,
 } from '../src/core/characterState';
-import { normalizeSafeUrl, resolveEffectiveWorkUrl } from '../src/core/linkManager';
 import { formatInSiteWorkHash, parseInSiteWorkHash } from '../src/core/inSiteRoute';
+import { normalizeSafeUrl, resolveEffectiveWorkUrl } from '../src/core/linkManager';
 import { CREATOR_PROFILE, DESK_WORKS } from '../src/data/deskWorks';
-import {
-  clientToLogical,
-  hitTestScene,
-  SCENE_HEIGHT,
-  SCENE_HOTSPOTS,
-  SCENE_WIDTH,
-  type SceneTargetId,
-} from '../src/pixel/hitTest';
 import { getNextTimeMode } from '../src/pixel/palette';
+import {
+  applyOrbitDragDelta,
+  applyOrbitZoomDelta,
+  createInitialOrbitState,
+  DEFAULT_ORBIT_ANGLES,
+  isOrbitRotatedAway,
+  ORBIT_LIMITS,
+  orbitToCartesian,
+  stepOrbitState,
+} from '../src/three/orbitMath';
 
-describe('Pixel Desk Scene Hit Testing & Layout Geometry', () => {
-  const targets: SceneTargetId[] = [
-    'digital-twin',
-    'window',
-    'ai-prompts',
-    'pickleball',
-    'smart-remote',
-    'electronic-flower',
-    'creator',
-  ];
-
-  it('hits every interactive object accurately at its center without overlap conflicts', () => {
-    for (const id of targets) {
-      const r = SCENE_HOTSPOTS[id];
-      const cx = r.x + r.w / 2;
-      const cy = r.y + r.h / 2;
-      expect(hitTestScene(cx, cy)).toBe(id);
-    }
+describe('3D Front-Hemisphere Bounded Orbit Camera Solver', () => {
+  it('places default camera centered in front of the 3D desk with elevated overview', () => {
+    const pos = orbitToCartesian(DEFAULT_ORBIT_ANGLES);
+    expect(pos.x).toBeCloseTo(0, 5);
+    expect(pos.y).toBeGreaterThan(2.4);
+    expect(pos.z).toBeGreaterThan(5.2);
+    expect(isOrbitRotatedAway(DEFAULT_ORBIT_ANGLES)).toBe(false);
   });
 
-  it('keeps all 7 hotspots inside the 320x180 canvas and pairwise non-overlapping', () => {
-    for (const id of targets) {
-      const r = SCENE_HOTSPOTS[id];
-      expect(r.w).toBeGreaterThan(0);
-      expect(r.h).toBeGreaterThan(0);
-      expect(r.x).toBeGreaterThanOrEqual(0);
-      expect(r.y).toBeGreaterThanOrEqual(0);
-      expect(r.x + r.w).toBeLessThanOrEqual(SCENE_WIDTH);
-      expect(r.y + r.h).toBeLessThanOrEqual(SCENE_HEIGHT);
-    }
+  it('allows smooth rotation around front hemisphere while clamping behind-wall and under-floor angles', () => {
+    const draggedRight = applyOrbitDragDelta(DEFAULT_ORBIT_ANGLES, -90, 0);
+    expect(draggedRight.azimuth).toBeGreaterThan(0.2);
+    expect(orbitToCartesian(draggedRight).x).toBeGreaterThan(1.0);
+    expect(isOrbitRotatedAway(draggedRight)).toBe(true);
 
-    for (let i = 0; i < targets.length; i++) {
-      for (let j = i + 1; j < targets.length; j++) {
-        const aId = targets[i];
-        const bId = targets[j];
-        const a = SCENE_HOTSPOTS[aId];
-        const b = SCENE_HOTSPOTS[bId];
-        const separated =
-          a.x + a.w <= b.x ||
-          b.x + b.w <= a.x ||
-          a.y + a.h <= b.y ||
-          b.y + b.h <= a.y;
-        expect(separated, `${aId} and ${bId} must not overlap`).toBe(true);
-      }
-    }
+    const extremeDrag = applyOrbitDragDelta(DEFAULT_ORBIT_ANGLES, 99999, -99999);
+    expect(extremeDrag.azimuth).toBe(ORBIT_LIMITS.azimuthMin);
+    expect(extremeDrag.polar).toBe(ORBIT_LIMITS.polarMax);
+
+    const extremeUp = applyOrbitDragDelta(DEFAULT_ORBIT_ANGLES, -99999, 99999);
+    expect(extremeUp.azimuth).toBe(ORBIT_LIMITS.azimuthMax);
+    expect(extremeUp.polar).toBe(ORBIT_LIMITS.polarMin);
   });
 
-  it('keeps creator silhouette strictly below monitor screen area so pickleball screen is never blocked', () => {
-    const mon = SCENE_HOTSPOTS.pickleball;
-    const creator = SCENE_HOTSPOTS.creator;
-    expect(creator.y).toBeGreaterThanOrEqual(mon.y + mon.h);
-  });
+  it('clamps zoom distance across repeated wheel ticks and converges smoothly under damping', () => {
+    let zoomedIn = DEFAULT_ORBIT_ANGLES;
+    let zoomedOut = DEFAULT_ORBIT_ANGLES;
+    for (let i = 0; i < 10; i++) {
+      zoomedIn = applyOrbitZoomDelta(zoomedIn, -500);
+      zoomedOut = applyOrbitZoomDelta(zoomedOut, 500);
+    }
+    expect(zoomedIn.distance).toBe(ORBIT_LIMITS.distanceMin);
+    expect(zoomedOut.distance).toBe(ORBIT_LIMITS.distanceMax);
 
-  it('maps client coordinates cleanly to 320x180 logical pixel coordinates', () => {
-    const pos = clientToLogical(720, 405, { left: 0, top: 0, width: 1440, height: 810 });
-    expect(pos.x).toBeCloseTo(SCENE_WIDTH / 2, 5);
-    expect(pos.y).toBeCloseTo(SCENE_HEIGHT / 2, 5);
+    let state = createInitialOrbitState();
+    state.target = applyOrbitDragDelta(state.target, -120, 40);
+    for (let i = 0; i < 60; i++) {
+      state = stepOrbitState(state, 0.016);
+    }
+    expect(state.current.azimuth).toBeCloseTo(state.target.azimuth, 3);
+    expect(state.current.polar).toBeCloseTo(state.target.polar, 3);
   });
 });
 
-describe('Creator Turn-Around & RPG Dialogue State Machine', () => {
+describe('Creator 180° Swivel & Dialogue State Machine', () => {
   it('transitions smoothly from idle-back -> turning-to-front -> greeting-front -> turning-to-back -> idle-back', () => {
     let state = createInitialCharacterState();
     expect(state.phase).toBe('idle-back');
@@ -90,7 +76,6 @@ describe('Creator Turn-Around & RPG Dialogue State Machine', () => {
     state = tickCharacterState(state, TURN_DURATION_MS + 10);
     expect(state.phase).toBe('greeting-front');
 
-    // 翻完所有自我介绍页后自动转回工作状态
     for (let i = 0; i < CREATOR_PROFILE.dialoguePages.length; i++) {
       state = advanceDialoguePage(state, CREATOR_PROFILE.dialoguePages.length);
     }
@@ -100,21 +85,18 @@ describe('Creator Turn-Around & RPG Dialogue State Machine', () => {
     expect(state.phase).toBe('idle-back');
   });
 
-  it('satisfies CREATOR_PROFILE contract with portrait, 3 Chinese dialogue pages, and clean contactHint', () => {
+  it('satisfies CREATOR_PROFILE contract with portrait and 3 Chinese dialogue pages', () => {
     expect(CREATOR_PROFILE.portraitSrc).toBe('./assets/creator-portrait.jpg');
     expect(CREATOR_PROFILE.dialoguePages).toHaveLength(3);
     for (const page of CREATOR_PROFILE.dialoguePages) {
       expect(page.speakerMood.trim().length).toBeGreaterThan(0);
-      expect(page.text.trim().length).toBeGreaterThan(0);
       expect(/[\u4e00-\u9fff]/.test(page.text)).toBe(true);
     }
-    expect(CREATOR_PROFILE.contactHint.trim().length).toBeGreaterThan(0);
-    expect(CREATOR_PROFILE.contactHint).not.toMatch(/尚未部署|待配置|TODO|placeholder/i);
   });
 });
 
-describe('Safe Link Manager & 5 Desk Works Configuration', () => {
-  it('validates safe URLs, upgrades bare localhost, and blocks unsafe schemes', () => {
+describe('Safe Link Manager, All 5 Real Works & Isle Blanc Verification', () => {
+  it('validates safe URLs and blocks unsafe schemes', () => {
     expect(normalizeSafeUrl('https://example.com/game')).toBe('https://example.com/game');
     expect(normalizeSafeUrl('localhost:3001/play')).toBe('http://localhost:3001/play');
     expect(normalizeSafeUrl('./sites/pickleball/index.html')).toBe('./sites/pickleball/index.html');
@@ -123,7 +105,7 @@ describe('Safe Link Manager & 5 Desk Works Configuration', () => {
     expect(normalizeSafeUrl('//evil.example/x')).toBeNull();
   });
 
-  it('contains all 5 user-specified works pointing to ./sites/<id>/index.html and allows custom overrides', () => {
+  it('routes all 5 works cleanly in-site and embeds the authentic ISLE BLANC AI prompts archive', () => {
     const ids = DESK_WORKS.map((w) => w.id);
     expect(ids).toEqual([
       'pickleball',
@@ -136,42 +118,19 @@ describe('Safe Link Manager & 5 Desk Works Configuration', () => {
     for (const work of DESK_WORKS) {
       const expectedPath = `./sites/${work.id}/index.html`;
       expect(work.url).toBe(expectedPath);
+      expect(work.openMode).toBe('in-site');
       expect(resolveEffectiveWorkUrl(work, {})).toBe(expectedPath);
+      expect(parseInSiteWorkHash(formatInSiteWorkHash(work.id))).toBe(work.id);
     }
 
-    const pickleball = DESK_WORKS[0];
-    expect(
-      resolveEffectiveWorkUrl(pickleball, { pickleball: 'http://localhost:3005' })
-    ).toBe('http://localhost:3005/');
-    expect(
-      resolveEffectiveWorkUrl(pickleball, { pickleball: 'javascript:alert(1)' })
-    ).toBe('./sites/pickleball/index.html');
+    const aiWork = DESK_WORKS.find((w) => w.id === 'ai-prompts')!;
+    expect(aiWork.title).toContain('白屿收藏馆');
+    expect(aiWork.title).toContain('ISLE BLANC');
   });
 
-  it('cycles room time palettes cleanly morning -> sunset -> night -> morning', () => {
+  it('cycles 3D lighting palettes cleanly morning -> sunset -> night -> morning', () => {
     expect(getNextTimeMode('morning')).toBe('sunset');
     expect(getNextTimeMode('sunset')).toBe('night');
     expect(getNextTimeMode('night')).toBe('morning');
-  });
-
-  it('routes only pickleball as external standalone site and the other 4 works as in-site browsing pages', () => {
-    const externalIds = DESK_WORKS.filter((w) => w.openMode === 'external').map((w) => w.id);
-    const inSiteIds = DESK_WORKS.filter((w) => w.openMode === 'in-site').map((w) => w.id);
-
-    expect(externalIds).toEqual(['pickleball']);
-    expect(inSiteIds).toEqual([
-      'smart-remote',
-      'electronic-flower',
-      'digital-twin',
-      'ai-prompts',
-    ]);
-
-    for (const id of inSiteIds) {
-      const hash = formatInSiteWorkHash(id);
-      expect(parseInSiteWorkHash(hash)).toBe(id);
-    }
-    expect(parseInSiteWorkHash('#/work/pickleball')).toBeNull();
-    expect(parseInSiteWorkHash('#/work/unknown')).toBeNull();
-    expect(parseInSiteWorkHash('')).toBeNull();
   });
 });

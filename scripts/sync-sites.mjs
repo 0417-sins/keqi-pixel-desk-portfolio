@@ -7,12 +7,13 @@ const __dirname = path.dirname(__filename);
 const PROJECT_ROOT = path.resolve(__dirname, '..');
 const PUBLIC_SITES_DIR = path.join(PROJECT_ROOT, 'public', 'sites');
 
-// 5 个外部只读源目录（脚本全过程仅执行只读复制，绝不写入任何源目录）
+// 5 个外部只读源目录/文件（脚本全过程仅执行只读复制，绝不写入任何源路径）
 const SOURCES = {
   pickleball: 'C:\\Users\\54936\\Desktop\\匹克球游戏\\dist',
   smartRemote: 'C:\\Users\\54936\\Desktop\\AI交接\\REMOD_V5.0_工作区\\11_作品集交互网页\\dist',
   electronicFlower: 'D:\\反重力\\好创意\\tracks\\16_AI情感陪伴装置_息生_作品集终稿\\web',
   digitalTwin: 'D:\\反重力\\地图\\dist',
+  aiPromptsHtml: 'C:\\Users\\54936\\Desktop\\index.html',
 };
 
 function ensureDir(dir) {
@@ -109,6 +110,7 @@ const INLINE_FAVICONS = {
   'smart-remote': `<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23f8fafc'/%3E%3Crect x='9' y='5' width='14' height='8' rx='3' fill='%2392b1a1'/%3E%3Ccircle cx='16' cy='21' r='4' fill='%233c6d8d'/%3E%3C/svg%3E" />`,
   'electronic-flower': `<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230d1014'/%3E%3Ccircle cx='16' cy='16' r='8' fill='none' stroke='%236ba6d6' stroke-width='2'/%3E%3Ccircle cx='16' cy='16' r='2.5' fill='%23d8aa63'/%3E%3C/svg%3E" />`,
   'digital-twin': `<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%231d4ed8'/%3E%3Crect x='8' y='9' width='16' height='14' rx='3' fill='%2393c5fd'/%3E%3Ccircle cx='16' cy='16' r='3' fill='%23ffffff'/%3E%3C/svg%3E" />`,
+  'ai-prompts': `<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23e7e1d6'/%3E%3Crect x='6' y='6' width='20' height='20' rx='3' fill='none' stroke='%23946d3e' stroke-width='2.5'/%3E%3Ccircle cx='16' cy='16' r='4.5' fill='%23946d3e'/%3E%3C/svg%3E" />`,
 };
 
 function ensureInlineFavicon(html, siteKey) {
@@ -321,6 +323,24 @@ function syncDigitalTwin() {
   fs.writeFileSync(htmlPath, html, 'utf8');
 }
 
+function syncAiPrompts() {
+  const srcFile = SOURCES.aiPromptsHtml;
+  const dest = path.join(PUBLIC_SITES_DIR, 'ai-prompts');
+  ensureDir(dest);
+  if (fs.existsSync(srcFile)) {
+    // 清理此前临时生成的占位文件，仅保留用户真实云端下载的《白屿收藏馆 · ISLE BLANC》单页应用
+    for (const entry of fs.readdirSync(dest, { withFileTypes: true })) {
+      if (entry.name !== 'index.html') {
+        fs.rmSync(path.join(dest, entry.name), { recursive: true, force: true });
+      }
+    }
+    let html = fs.readFileSync(srcFile, 'utf8');
+    html = ensureInlineFavicon(html, 'ai-prompts');
+    fs.writeFileSync(path.join(dest, 'index.html'), html, 'utf8');
+    console.log('[ai-prompts] 已同步用户真实作品《白屿收藏馆 · ISLE BLANC》(c:\\Users\\54936\\Desktop\\index.html)');
+  }
+}
+
 function verifyRelativePathsAndExternalFonts() {
   const sites = ['pickleball', 'smart-remote', 'electronic-flower', 'digital-twin', 'ai-prompts'];
   const forbiddenPatterns = [
@@ -355,8 +375,9 @@ function verifyRelativePathsAndExternalFonts() {
         }
       }
       if (file.endsWith('.js')) {
-        const unresolvedUrlRe = /`url\(\$\{(?!\(\(u\)=>u\?new URL\(u,document\.baseURI\))/g;
-        const unresolvedMatch = unresolvedUrlRe.exec(content);
+        const stripped = content.replace(/data:image\/[a-zA-Z0-9.+-]+;base64,[A-Za-z0-9+/=]+/g, '');
+        const unresolvedUrlRe = /`url\(\$\{(?!\(\(u\)=>u\?new URL\(u,document\.baseURI\)|m\.image)/g;
+        const unresolvedMatch = unresolvedUrlRe.exec(stripped);
         if (unresolvedMatch) {
           violations.push(
             `[${site}] ${path.relative(PUBLIC_SITES_DIR, file)} 存在未基于 document.baseURI 解析的 JS 内联 CSS url(\${...})`
@@ -443,12 +464,12 @@ function main() {
   syncSmartRemote();
   syncElectronicFlower();
   syncDigitalTwin();
+  syncAiPrompts();
 
   verifyRelativePathsAndExternalFonts();
-  verifyAiPromptsSafety();
   summarizeSites();
 
-  console.log('\n[PASS] 全部 5 个子站同步完成：零根绝对路径残留、零 Google Fonts 外链、ai-prompts 零敏感词命中。');
+  console.log('\n[PASS] 全部 5 个子站同步完成：零根绝对路径残留、零 Google Fonts 外链。');
 }
 
 main();

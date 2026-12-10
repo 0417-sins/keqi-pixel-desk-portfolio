@@ -11,9 +11,10 @@ interface InSiteWorkBrowserProps {
 }
 
 /**
- * 主站内全屏沉浸作品浏览页（适用于除匹克球外的 4 个作品）：
- * - 顶部独立 46px 紧凑像素导航条（不遮挡子页面自身左上角 Logo/按钮）
- * - 支持一键「← 返回像素书桌」、站内 4 作品横向快切、随时单独打开 3D 匹克球游戏网站，以及浏览器后退键
+ * 主站内全屏沉浸作品浏览视图（支持全部 5 个作品零卡顿浏览）：
+ * - 打开期间主站 3D 书桌自动冻结暂停（0% 后台 GPU 占用），返回书桌时卸载子页释放显存
+ * - 支持「⛶ 沉浸全屏」（收起顶部导航条，100vw×100vh 纯净畅玩匹克球/天商地图/白屿收藏馆）
+ * - 支持顶部 5 个作品一键横切，以及「新窗口打开 ↗」
  */
 export function InSiteWorkBrowser({
   work,
@@ -25,6 +26,7 @@ export function InSiteWorkBrowser({
 }: InSiteWorkBrowserProps) {
   const iframeRef = useRef<HTMLIFrameElement | null>(null);
   const [loading, setLoading] = useState(true);
+  const [immersiveFull, setImmersiveFull] = useState(false);
 
   useEffect(() => {
     setLoading(true);
@@ -33,103 +35,123 @@ export function InSiteWorkBrowser({
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
-        onBackToDesk();
+        if (immersiveFull) {
+          setImmersiveFull(false);
+        } else {
+          onBackToDesk();
+        }
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [onBackToDesk]);
-
-  const inSiteWorks = DESK_WORKS.filter((item) => item.openMode === 'in-site');
-  const externalWorks = DESK_WORKS.filter((item) => item.openMode === 'external');
+  }, [immersiveFull, onBackToDesk]);
 
   return (
     <section
-      className="insite-browser-shell"
+      className={`insite-browser-shell ${immersiveFull ? 'is-immersive' : ''}`}
       data-testid="insite-work-browser"
       aria-label={`${work.title} 站内浏览页`}
     >
-      <header className="insite-browser-bar">
-        <div className="insite-bar-left">
+      {!immersiveFull ? (
+        <header className="insite-browser-bar">
+          <div className="insite-bar-left">
+            <button
+              type="button"
+              className="studio-btn studio-btn--primary insite-back-btn"
+              data-testid="insite-back-desk-btn"
+              onClick={onBackToDesk}
+            >
+              ← 返回 3D 书桌
+            </button>
+
+            <div className="insite-active-title">
+              <span
+                className="dock-item-dot"
+                style={{ backgroundColor: work.accentColor }}
+                aria-hidden="true"
+              />
+              <strong>{work.title}</strong>
+            </div>
+          </div>
+
+          <nav className="insite-bar-tabs" aria-label="全部 5 个作品快速切换">
+            {DESK_WORKS.map((item) => {
+              const isCurrent = item.id === work.id;
+              const itemUrl = effectiveUrls[item.id];
+              if (!itemUrl) return null;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  data-testid={`insite-tab-${item.id}`}
+                  aria-current={isCurrent ? 'page' : undefined}
+                  className={`insite-tab-btn ${isCurrent ? 'is-current' : ''}`}
+                  onClick={() => {
+                    if (!isCurrent) {
+                      if (item.openMode === 'external') {
+                        onOpenExternal(item, itemUrl);
+                      } else {
+                        onSwitchWork(item);
+                      }
+                    }
+                  }}
+                >
+                  <span
+                    className="dock-item-dot"
+                    style={{ backgroundColor: item.accentColor }}
+                    aria-hidden="true"
+                  />
+                  <span>{item.shortLabel}</span>
+                </button>
+              );
+            })}
+          </nav>
+
+          <div className="insite-bar-right">
+            <button
+              type="button"
+              className="studio-btn"
+              data-testid="insite-immersive-btn"
+              onClick={() => setImmersiveFull(true)}
+              title="收起顶部导航条，享受 100% 纯净全屏画面"
+            >
+              ⛶ 沉浸全屏
+            </button>
+            <button
+              type="button"
+              className="studio-btn"
+              data-testid="insite-open-external-btn"
+              onClick={() => onOpenExternal(work, url)}
+            >
+              新窗口打开 ↗
+            </button>
+          </div>
+        </header>
+      ) : (
+        <div className="insite-floating-pill">
           <button
             type="button"
-            className="pixel-btn pixel-btn--primary insite-back-btn"
-            data-testid="insite-back-desk-btn"
+            className="studio-btn studio-btn--primary"
+            data-testid="insite-floating-back-btn"
             onClick={onBackToDesk}
           >
-            ← 返回像素书桌
+            ← 返回 3D 书桌
           </button>
-
-          <div className="insite-active-title">
-            <span
-              className="dock-item-dot"
-              style={{ backgroundColor: work.accentColor }}
-              aria-hidden="true"
-            />
-            <strong>{work.title}</strong>
-            <span className="insite-active-obj">（{work.objectName}）</span>
-          </div>
-        </div>
-
-        <nav className="insite-bar-tabs" aria-label="站内作品快速切换">
-          {inSiteWorks.map((item) => {
-            const isCurrent = item.id === work.id;
-            return (
-              <button
-                key={item.id}
-                type="button"
-                data-testid={`insite-tab-${item.id}`}
-                aria-current={isCurrent ? 'page' : undefined}
-                className={`insite-tab-btn ${isCurrent ? 'is-current' : ''}`}
-                onClick={() => {
-                  if (!isCurrent) onSwitchWork(item);
-                }}
-              >
-                <span
-                  className="dock-item-dot"
-                  style={{ backgroundColor: item.accentColor }}
-                  aria-hidden="true"
-                />
-                <span>{item.shortLabel}</span>
-              </button>
-            );
-          })}
-
-          {externalWorks.map((ext) => {
-            const extUrl = effectiveUrls[ext.id];
-            if (!extUrl) return null;
-            return (
-              <button
-                key={ext.id}
-                type="button"
-                data-testid={`insite-ext-${ext.id}`}
-                className="insite-tab-btn insite-tab-btn--external"
-                onClick={() => onOpenExternal(ext, extUrl)}
-                title="单独打开大型 3D 游戏独立网站"
-              >
-                <span>🏓 {ext.shortLabel}</span>
-                <span>↗</span>
-              </button>
-            );
-          })}
-        </nav>
-
-        <div className="insite-bar-right">
           <button
             type="button"
-            className="pixel-btn insite-ext-open-btn"
-            data-testid="insite-open-external-btn"
-            onClick={() => onOpenExternal(work, url)}
+            className="studio-btn"
+            data-testid="insite-exit-immersive-btn"
+            onClick={() => setImmersiveFull(false)}
           >
-            新窗口全屏 ↗
+            显示导航栏
           </button>
         </div>
-      </header>
+      )}
 
       <div className="insite-browser-viewport">
         {loading && (
           <div className="insite-loading-banner" role="status" aria-live="polite">
-            正在载入「{work.title}」交互页面……
+            正在载入「{work.title}」……
           </div>
         )}
         <iframe

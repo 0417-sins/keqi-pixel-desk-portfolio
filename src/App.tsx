@@ -17,7 +17,7 @@ import {
 import { pixelAudio } from './core/pixelAudio';
 import { getNextTimeMode, ROOM_PALETTES, type RoomTimeMode } from './pixel/palette';
 import type { SceneTargetId } from './pixel/hitTest';
-import { PixelDeskStage } from './components/PixelDeskStage';
+import { SpatialDeskStage } from './components/SpatialDeskStage';
 import { WorkPortalModal } from './components/WorkPortalModal';
 import { InSiteWorkBrowser } from './components/InSiteWorkBrowser';
 
@@ -26,6 +26,8 @@ export function App() {
   const [soundEnabled, setSoundEnabled] = useState<boolean>(true);
   const [hoveredTarget, setHoveredTarget] = useState<SceneTargetId | null>(null);
   const [character, setCharacter] = useState(createInitialCharacterState);
+  const [orbitMoved, setOrbitMoved] = useState(false);
+  const [resetOrbitNonce, setResetOrbitNonce] = useState(0);
   const [customUrls, setCustomUrls] = useState<Partial<Record<WorkId, string>>>(() =>
     loadCustomUrlMap()
   );
@@ -57,7 +59,7 @@ export function App() {
     };
   }, []);
 
-  // 推进主角转身过渡帧状态机（仅在转身过渡态时开启轻量 rAF）
+  // 推进主角转身过渡帧状态机
   useEffect(() => {
     if (character.phase !== 'turning-to-front' && character.phase !== 'turning-to-back') {
       return;
@@ -85,17 +87,15 @@ export function App() {
     setToastMsg(msg);
   }, []);
 
-  /** 单独新窗口跳转到独立网站（默认用于体积最大的 3D 匹克球游戏，也供站内浏览页右上角「新窗口全屏」调用） */
   const handleOpenExternalUrl = useCallback(
     (work: DeskWorkItem, url: string) => {
       pixelAudio.playLaunchPortal();
-      showToast(`正在打开独立网站：${work.title} ↗`);
+      showToast(`正在新窗口打开：${work.title} ↗`);
       window.open(url, '_blank', 'noopener,noreferrer');
     },
     [showToast]
   );
 
-  /** 直接在主站内切换到全屏作品浏览页（不跳出主站，支持浏览器后退键返回书桌） */
   const handleEnterInSiteWork = useCallback((work: DeskWorkItem) => {
     pixelAudio.playLaunchPortal();
     setPortalWork(null);
@@ -108,7 +108,6 @@ export function App() {
     setActiveInSiteWorkId(work.id);
   }, []);
 
-  /** 从站内作品浏览页一键返回像素书桌 */
   const handleBackToDesk = useCallback(() => {
     pixelAudio.playCreatorReturn();
     if (window.location.hash.startsWith('#/work/')) {
@@ -121,7 +120,6 @@ export function App() {
     setActiveInSiteWorkId(null);
   }, []);
 
-  /** 根据作品的 openMode 自动分流：匹克球独立跳转 vs 其余 4 项站内浏览 */
   const handleActivateWork = useCallback(
     (work: DeskWorkItem, url: string) => {
       if (work.openMode === 'external') {
@@ -161,7 +159,7 @@ export function App() {
         pixelAudio.playTimeSwitch();
         setTimeMode((prev) => {
           const next = getNextTimeMode(prev);
-          showToast(`房间氛围切换为：${ROOM_PALETTES[next].emoji} ${ROOM_PALETTES[next].label}`);
+          showToast(`3D 空间光影已切换为：${ROOM_PALETTES[next].emoji} ${ROOM_PALETTES[next].label}`);
           return next;
         });
         return;
@@ -210,25 +208,47 @@ export function App() {
   const activeInSiteUrl = activeInSiteWork ? effectiveUrls[activeInSiteWork.id] : null;
 
   const palette = ROOM_PALETTES[timeMode];
+  const isNight = timeMode === 'night';
+
+  const bgGradient =
+    timeMode === 'morning'
+      ? 'radial-gradient(circle at 50% 36%, #eefaf6 0%, #cdebe2 56%, #b6dfd3 100%)'
+      : timeMode === 'sunset'
+      ? 'radial-gradient(circle at 50% 34%, #fff2e4 0%, #f5d0b4 58%, #e5b699 100%)'
+      : 'radial-gradient(circle at 50% 34%, #26355c 0%, #16203b 60%, #0e1528 100%)';
 
   return (
-    <div className="pixel-app-shell" style={{ backgroundColor: palette.pageBg }}>
-      {/* 顶部极简像素工具条 */}
+    <div
+      className={`spatial-app-shell ${isNight ? 'is-night' : ''}`}
+      style={{ background: bgGradient }}
+    >
+      {/* 顶部现代磨砂空间 HUD 栏 */}
       <header className="desk-topbar" aria-label="顶部工具条">
         <div className="desk-brand-group">
-          <div className="pixel-badge-brand">
+          <div className="studio-brand-pill">
             <span className="brand-dot-led" aria-hidden="true" />
-            <span>KEQI&apos;S PIXEL DESK</span>
+            <span>KEQI · 3D CREATOR DESK</span>
           </div>
           <div className="desk-subtitle-pill">
-            点击电脑单独打开 3D 匹克球网站 · 点击其余物品在站内浏览 · 点击背坐主角打招呼
+            正面四周拖拽可转 · 点击 3D 物品直览作品 · 点击桌前主角转身打招呼
           </div>
         </div>
 
         <div className="desk-topbar-actions">
+          {orbitMoved && (
+            <button
+              type="button"
+              className="studio-btn"
+              data-testid="btn-orbit-reset"
+              onClick={() => setResetOrbitNonce((n) => n + 1)}
+            >
+              ↺ 复位正面视角
+            </button>
+          )}
+
           <button
             type="button"
-            className="pixel-btn"
+            className="studio-btn"
             data-testid="btn-time-toggle"
             onClick={() => handleSelectTarget('window')}
           >
@@ -238,7 +258,7 @@ export function App() {
 
           <button
             type="button"
-            className="pixel-btn"
+            className="studio-btn"
             data-testid="btn-sound-toggle"
             aria-pressed={soundEnabled}
             onClick={() => {
@@ -247,26 +267,27 @@ export function App() {
               pixelAudio.setEnabled(next);
             }}
           >
-            {soundEnabled ? '🔊 8-BIT 音效' : '🔇 静音'}
+            {soundEnabled ? '🔊 音效' : '🔇 静音'}
           </button>
 
           <button
             type="button"
-            className="pixel-btn pixel-btn--mint"
+            className="studio-btn studio-btn--mint"
             data-testid="btn-links-manager"
             onClick={() => {
               setPortalWork(null);
               setLinksManagerOpen(true);
             }}
           >
-            ⚙ 网址配置
+            ⚙ 链接管理
           </button>
         </div>
       </header>
 
-      {/* 核心 320×180 清新像素游戏互动书桌舞台（站内浏览页激活时暂停后台绘制省电省显存） */}
-      <PixelDeskStage
+      {/* 核心 Three.js 3D 立体微缩书桌舞台 */}
+      <SpatialDeskStage
         paused={Boolean(activeInSiteWork && activeInSiteUrl)}
+        resetOrbitNonce={resetOrbitNonce}
         timeMode={timeMode}
         characterPhase={character.phase}
         dialogueIndex={character.dialogueIndex}
@@ -274,6 +295,7 @@ export function App() {
         configuredUrls={effectiveUrls}
         onHoverTargetChange={handleHoverChange}
         onSelectTarget={handleSelectTarget}
+        onOrbitMovedChange={setOrbitMoved}
         onNextDialogue={() => {
           pixelAudio.playDialogueNext();
           setCharacter((prev) =>
@@ -286,7 +308,7 @@ export function App() {
         }}
       />
 
-      {/* 底部 6 项像素快捷索引条（↗ 表示单独跳转独立游戏站，→ 表示站内浏览页） */}
+      {/* 底部 6 项空间联动导览 Dock（悬停与 3D 物件双向高亮联动） */}
       <nav className="desk-bottom-dock" aria-label="书桌作品快捷导航">
         {DESK_WORKS.map((work) => {
           const hasUrl = Boolean(effectiveUrls[work.id]);
@@ -325,11 +347,11 @@ export function App() {
           onClick={() => handleSelectTarget('creator')}
         >
           <span className="dock-item-dot" style={{ backgroundColor: '#DF3B36' }} aria-hidden="true" />
-          <span>{character.phase === 'greeting-front' ? '挥手中 👋' : '打招呼'}</span>
+          <span>{character.phase === 'greeting-front' ? '挥手中 👋' : '认识我'}</span>
         </button>
       </nav>
 
-      {/* 站内全屏作品浏览页（遥控器、电子花、学校地图、AI相框） */}
+      {/* 主站内零卡顿全屏作品浏览视图 */}
       {activeInSiteWork && activeInSiteUrl && (
         <InSiteWorkBrowser
           work={activeInSiteWork}
@@ -341,7 +363,7 @@ export function App() {
         />
       )}
 
-      {/* 作品独立网站传送门卡 / 5 网址总览管理弹窗 */}
+      {/* 链接自定义管理弹窗 */}
       <WorkPortalModal
         activeWork={portalWork}
         managerOpen={linksManagerOpen}
