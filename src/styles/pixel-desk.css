@@ -1,0 +1,727 @@
+/* ==========================================================================
+   KEQI'S PIXEL DESK — 清新明快像素游戏风全局样式系统
+   核心质感：清晰像素硬边、暖奶白面板、薄荷天空底色、活力红黄蓝点缀、中文高可读
+   ========================================================================== */
+
+:root {
+  --ink-outline: #272d45;
+  --ink-body: #2d3550;
+  --ink-muted: #606c88;
+  --panel-cream: #fffdf7;
+  --panel-cream-sub: #f3f7f5;
+  --accent-mint: #38b2ac;
+  --accent-coral: #ff6b4a;
+  --accent-red: #df3b36;
+  --accent-sun: #ffd447;
+  --accent-sky: #4ab3f4;
+  --pixel-shadow: 4px 4px 0 rgba(39, 45, 69, 0.24);
+  --pixel-shadow-sm: 2px 2px 0 rgba(39, 45, 69, 0.22);
+  --font-ui: 'HarmonyOS Sans SC', 'PingFang SC', 'Microsoft YaHei UI', system-ui, -apple-system, sans-serif;
+  --font-pixel-mono: 'JetBrains Mono', 'Cascadia Mono', Consolas, monospace;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  min-height: 100vh;
+  font-family: var(--font-ui);
+  color: var(--ink-body);
+  overflow-x: clip;
+  -webkit-font-smoothing: antialiased;
+}
+
+button,
+input {
+  font-family: inherit;
+}
+
+/* 整体全屏清新像素房间舞台容器 */
+.pixel-app-shell {
+  position: relative;
+  min-height: 100vh;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 14px clamp(12px, 2.4vw, 28px) 16px;
+  transition: background-color 0.45s ease;
+  background-image: radial-gradient(rgba(39, 45, 69, 0.08) 1px, transparent 1px);
+  background-size: 16px 16px;
+}
+
+/* ---------- 顶部极简像素 HUD ---------- */
+.desk-topbar {
+  width: 100%;
+  max-width: 1280px;
+  margin: 0 auto 10px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  z-index: 20;
+}
+
+.desk-brand-group {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.pixel-badge-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  background: var(--panel-cream);
+  border: 3px solid var(--ink-outline);
+  box-shadow: var(--pixel-shadow-sm);
+  font-family: var(--font-pixel-mono);
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  color: var(--ink-outline);
+}
+
+.brand-dot-led {
+  width: 10px;
+  height: 10px;
+  background: var(--accent-coral);
+  border: 2px solid var(--ink-outline);
+  display: inline-block;
+}
+
+.desk-subtitle-pill {
+  padding: 5px 11px;
+  background: rgba(255, 253, 247, 0.88);
+  border: 2px solid var(--ink-outline);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink-body);
+}
+
+.desk-topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.pixel-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 7px 12px;
+  background: var(--panel-cream);
+  color: var(--ink-outline);
+  border: 3px solid var(--ink-outline);
+  box-shadow: var(--pixel-shadow-sm);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  user-select: none;
+  transition: transform 0.08s ease, box-shadow 0.08s ease, background-color 0.15s ease;
+}
+
+.pixel-btn:hover {
+  background: #fff7d6;
+  transform: translate(-1px, -1px);
+  box-shadow: 3px 3px 0 rgba(39, 45, 69, 0.28);
+}
+
+.pixel-btn:active {
+  transform: translate(2px, 2px);
+  box-shadow: 0 0 0 rgba(39, 45, 69, 0.25);
+}
+
+.pixel-btn--primary {
+  background: var(--accent-coral);
+  color: #ffffff;
+}
+
+.pixel-btn--primary:hover {
+  background: #ff5630;
+  color: #ffffff;
+}
+
+.pixel-btn--mint {
+  background: #53d2be;
+  color: var(--ink-outline);
+}
+
+.pixel-btn--mint:hover {
+  background: #3bc4ae;
+}
+
+/* ---------- 中央 16:9 高清像素游戏书桌主舞台 ---------- */
+.desk-stage-wrapper {
+  position: relative;
+  width: 100%;
+  max-width: 1200px;
+  margin: auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.desk-canvas-frame {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  max-height: calc(100vh - 156px);
+  max-width: calc((100vh - 156px) * 16 / 9);
+  background: var(--ink-outline);
+  border: 4px solid var(--ink-outline);
+  box-shadow: 8px 8px 0 rgba(39, 45, 69, 0.24);
+  overflow: visible;
+}
+
+.desk-pixel-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+  touch-action: manipulation;
+}
+
+.desk-pixel-canvas.is-interactive {
+  cursor: pointer;
+}
+
+/* ---------- 悬停在像素物品上的清新游戏对话气泡 ---------- */
+.pixel-hover-bubble {
+  position: absolute;
+  z-index: 30;
+  pointer-events: none;
+  min-width: 196px;
+  max-width: 268px;
+  padding: 9px 12px;
+  background: var(--panel-cream);
+  border: 3px solid var(--ink-outline);
+  box-shadow: var(--pixel-shadow);
+  transform: translate(-50%, -100%);
+  animation: pixelPopIn 0.14s ease-out;
+}
+
+.pixel-hover-bubble.is-below {
+  transform: translate(-50%, 0);
+}
+
+.pixel-hover-bubble-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+
+.pixel-hover-title {
+  font-size: 13.5px;
+  font-weight: 800;
+  color: var(--ink-outline);
+}
+
+.pixel-hover-tag {
+  padding: 2px 6px;
+  font-family: var(--font-pixel-mono);
+  font-size: 10px;
+  font-weight: 700;
+  color: #ffffff;
+  border: 2px solid var(--ink-outline);
+  white-space: nowrap;
+}
+
+.pixel-hover-desc {
+  margin: 0 0 6px;
+  font-size: 11.5px;
+  line-height: 1.45;
+  color: var(--ink-muted);
+}
+
+.pixel-hover-cta {
+  font-family: var(--font-pixel-mono);
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--accent-red);
+}
+
+/* ---------- 点击主角转身后弹出的 RPG 像素自我介绍对话框 ---------- */
+.creator-rpg-overlay {
+  position: absolute;
+  left: 50%;
+  bottom: 8px;
+  transform: translateX(-50%);
+  width: min(94%, 720px);
+  z-index: 45;
+  animation: pixelPopIn 0.18s ease-out;
+}
+
+.creator-rpg-box {
+  display: grid;
+  grid-template-columns: 84px 1fr;
+  gap: 12px;
+  padding: 10px 14px;
+  background: var(--panel-cream);
+  border: 4px solid var(--ink-outline);
+  box-shadow: 6px 6px 0 rgba(39, 45, 69, 0.34);
+}
+
+.creator-portrait-frame {
+  width: 84px;
+  height: 84px;
+  border: 3px solid var(--ink-outline);
+  background: #ddf4f0;
+  overflow: hidden;
+  flex-shrink: 0;
+  box-shadow: inset 0 0 0 2px #ffffff;
+}
+
+.creator-portrait-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  image-rendering: pixelated;
+}
+
+.creator-rpg-body {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-width: 0;
+}
+
+.creator-rpg-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 4px;
+}
+
+.creator-name-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--ink-outline);
+}
+
+.creator-mood-pill {
+  padding: 1px 7px;
+  background: #ffe899;
+  border: 2px solid var(--ink-outline);
+  font-size: 10.5px;
+  font-weight: 700;
+  color: var(--ink-outline);
+}
+
+.creator-dialogue-text {
+  margin: 0 0 6px;
+  font-size: 13px;
+  line-height: 1.5;
+  font-weight: 500;
+  color: var(--ink-body);
+  min-height: 36px;
+}
+
+.creator-skills-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-bottom: 6px;
+}
+
+.creator-skill-chip {
+  padding: 1px 7px;
+  background: #e6f7f3;
+  border: 2px solid var(--ink-outline);
+  font-size: 10.5px;
+  font-weight: 700;
+  color: var(--ink-outline);
+}
+
+.creator-contact-hint {
+  margin: 0 0 6px;
+  font-size: 11px;
+  line-height: 1.4;
+  font-weight: 600;
+  color: var(--ink-muted);
+}
+
+.creator-rpg-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.creator-page-dots {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.creator-page-dot {
+  width: 10px;
+  height: 10px;
+  border: 2px solid var(--ink-outline);
+  background: #e5e9f0;
+}
+
+.creator-page-dot.is-active {
+  background: var(--accent-coral);
+}
+
+.creator-rpg-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* ---------- 底部 6 项双向联动像素探索栏 ---------- */
+.desk-bottom-dock {
+  position: relative;
+  width: 100%;
+  max-width: 1060px;
+  margin: 10px auto 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  z-index: 10;
+}
+
+.dock-item-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 12px;
+  background: var(--panel-cream);
+  color: var(--ink-outline);
+  border: 3px solid var(--ink-outline);
+  box-shadow: var(--pixel-shadow-sm);
+  font-size: 12.5px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: transform 0.1s ease, background-color 0.14s ease;
+}
+
+.dock-item-btn:hover,
+.dock-item-btn.is-highlighted {
+  background: #fff4bd;
+  transform: translateY(-2px);
+}
+
+.dock-item-dot {
+  width: 9px;
+  height: 9px;
+  border: 2px solid var(--ink-outline);
+  display: inline-block;
+  flex-shrink: 0;
+}
+
+.dock-item-status {
+  font-family: var(--font-pixel-mono);
+  font-size: 10px;
+  font-weight: 800;
+  opacity: 0.72;
+}
+
+/* ---------- 作品独立网站接入就绪弹窗 / 链接总览面板 ---------- */
+.pixel-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  background: rgba(24, 33, 58, 0.56);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+
+.pixel-modal-window {
+  width: min(560px, 100%);
+  max-height: 90vh;
+  overflow-y: auto;
+  background: var(--panel-cream);
+  border: 4px solid var(--ink-outline);
+  box-shadow: 8px 8px 0 rgba(20, 24, 43, 0.42);
+  animation: pixelPopIn 0.16s ease-out;
+}
+
+.pixel-modal-titlebar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 14px;
+  background: #84d9c7;
+  border-bottom: 3px solid var(--ink-outline);
+}
+
+.pixel-modal-titletext {
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--ink-outline);
+}
+
+.pixel-modal-close {
+  width: 28px;
+  height: 28px;
+  border: 3px solid var(--ink-outline);
+  background: var(--panel-cream);
+  color: var(--ink-outline);
+  font-weight: 900;
+  cursor: pointer;
+}
+
+.pixel-modal-close:hover {
+  background: var(--accent-coral);
+  color: #ffffff;
+}
+
+.pixel-modal-content {
+  padding: 16px;
+}
+
+.portal-meta-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+}
+
+.portal-cat-badge {
+  padding: 3px 8px;
+  font-family: var(--font-pixel-mono);
+  font-size: 10.5px;
+  font-weight: 800;
+  color: #ffffff;
+  border: 2px solid var(--ink-outline);
+}
+
+.portal-obj-badge {
+  padding: 3px 8px;
+  background: #edf5f3;
+  border: 2px solid var(--ink-outline);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.portal-tagline {
+  margin: 0 0 12px;
+  font-size: 14px;
+  line-height: 1.55;
+  font-weight: 600;
+  color: var(--ink-outline);
+}
+
+.portal-highlights {
+  margin: 0 0 16px;
+  padding: 10px 14px 10px 26px;
+  background: #f5faf8;
+  border: 2px dashed var(--ink-outline);
+  font-size: 12.5px;
+  line-height: 1.65;
+  color: var(--ink-body);
+}
+
+.portal-url-panel {
+  padding: 12px;
+  background: #fff9e6;
+  border: 3px solid var(--ink-outline);
+  margin-bottom: 12px;
+}
+
+.portal-url-label {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--ink-outline);
+}
+
+.portal-url-row {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.pixel-input {
+  flex: 1;
+  min-width: 190px;
+  padding: 8px 10px;
+  background: #ffffff;
+  border: 3px solid var(--ink-outline);
+  font-family: var(--font-pixel-mono);
+  font-size: 12px;
+  color: var(--ink-outline);
+  outline: none;
+}
+
+.pixel-input:focus {
+  background: #f4fffd;
+}
+
+.portal-hint-note {
+  margin: 8px 0 0;
+  font-size: 11.5px;
+  line-height: 1.5;
+  color: var(--ink-muted);
+}
+
+.portal-error-note {
+  margin: 6px 0 0;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #dc2626;
+}
+
+.links-manager-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.links-manager-card {
+  padding: 10px 12px;
+  background: #f8fbfa;
+  border: 2px solid var(--ink-outline);
+}
+
+.links-manager-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+  font-size: 13px;
+  font-weight: 800;
+}
+
+/* ---------- 跳转提示 Toast ---------- */
+.pixel-toast {
+  position: fixed;
+  top: 18px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 95;
+  padding: 9px 16px;
+  background: #fff4bd;
+  border: 3px solid var(--ink-outline);
+  box-shadow: var(--pixel-shadow);
+  font-size: 12.5px;
+  font-weight: 800;
+  color: var(--ink-outline);
+  animation: pixelPopIn 0.15s ease-out;
+}
+
+@keyframes pixelPopIn {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 6px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* 修正无需 -50% 偏移元素的动画 */
+.pixel-modal-window {
+  animation: modalAppear 0.15s ease-out;
+}
+
+@keyframes modalAppear {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+/* ---------- 矮视口桌面防遮挡紧凑适配 ---------- */
+@media (min-width: 721px) and (max-height: 760px) {
+  .creator-rpg-overlay {
+    bottom: 6px;
+  }
+  .creator-rpg-box {
+    grid-template-columns: 74px 1fr;
+    gap: 10px;
+    padding: 8px 12px;
+  }
+  .creator-portrait-frame {
+    width: 74px;
+    height: 74px;
+  }
+  .creator-dialogue-text {
+    font-size: 12.5px;
+    line-height: 1.42;
+    min-height: 30px;
+    margin-bottom: 4px;
+  }
+}
+
+/* ---------- 移动端 390px 完整防溢出适配 ---------- */
+@media (max-width: 720px) {
+  .pixel-app-shell {
+    padding: 10px 10px 14px;
+  }
+  .desk-subtitle-pill {
+    display: none;
+  }
+  .desk-canvas-frame {
+    max-width: 100%;
+    max-height: none;
+    box-shadow: 4px 4px 0 rgba(39, 45, 69, 0.24);
+  }
+  .creator-rpg-overlay {
+    position: fixed;
+    left: 50%;
+    bottom: 10px;
+    width: calc(100% - 16px);
+    max-height: calc(100vh - 20px);
+    overflow-y: auto;
+    z-index: 45;
+  }
+  .creator-rpg-box {
+    grid-template-columns: 72px 1fr;
+    gap: 10px;
+    padding: 10px 12px;
+  }
+  .creator-portrait-frame {
+    width: 72px;
+    height: 72px;
+  }
+  .creator-dialogue-text {
+    font-size: 12.5px;
+    min-height: 36px;
+  }
+  .desk-bottom-dock {
+    gap: 6px;
+  }
+  .dock-item-btn {
+    padding: 6px 9px;
+    font-size: 11.5px;
+  }
+}

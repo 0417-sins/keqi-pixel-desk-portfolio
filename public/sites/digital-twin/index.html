@@ -1,0 +1,530 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>网上天商 · 天津商业大学 3D 动态校园地图</title>
+    <script type="module" crossorigin src="./assets/index-CvmO5Fjh.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-h9kH9ym4.css">
+      <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%231d4ed8'/%3E%3Crect x='8' y='9' width='16' height='14' rx='3' fill='%2393c5fd'/%3E%3Ccircle cx='16' cy='16' r='3' fill='%23ffffff'/%3E%3C/svg%3E" />
+  </head>
+  <body>
+    <div id="canvas-container"></div>
+
+    <!-- ==================== 作品集级开场门户导览屏 (可随时通过顶栏 i 按钮重开) ==================== -->
+    <div id="welcome-overlay" class="welcome-overlay">
+      <div class="welcome-card glass-heavy">
+        <div class="welcome-glow"></div>
+        <div class="welcome-top-tag">
+          <span class="tag-dot"></span>
+          <span>DIGITAL TWIN · INTERACTIVE 3D CAMPUS ATLAS</span>
+        </div>
+
+        <div class="welcome-hero">
+          <div class="welcome-crest">
+            <svg viewBox="0 0 64 64" width="44" height="44" fill="none" stroke="#ffffff" stroke-width="2.8">
+              <circle cx="32" cy="32" r="28" stroke-width="2" opacity="0.9" />
+              <circle cx="32" cy="32" r="23" stroke-width="1" stroke-dasharray="3 3" opacity="0.45" />
+              <path d="M22 17 L32 11 L42 17" stroke-linecap="round" stroke-linejoin="round" />
+              <path d="M27 20 L25 28 L17 32 L14 48 L24 44 L24 37" stroke-linecap="round" stroke-linejoin="round" />
+              <path d="M37 20 L39 28 L47 32 L50 48 L40 44 L40 37" stroke-linecap="round" stroke-linejoin="round" />
+              <path d="M26 35 L32 30 L38 35" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+          </div>
+          <div class="welcome-titles">
+            <h1>网上天商 · 三维动态校园地图</h1>
+            <p class="welcome-sub">天津商业大学（北辰主校区 · 光荣道409号）开放世界漫游与空间导览系统</p>
+          </div>
+        </div>
+
+        <div class="welcome-motto">
+          <span>校训</span>
+          <strong>笃学 · 弘毅 · 明德 · 济世</strong>
+          <span class="motto-en">TIANJIN UNIVERSITY OF COMMERCE</span>
+        </div>
+
+        <div class="welcome-stats">
+          <div class="stat-box">
+            <span class="stat-val">1,400<small>亩</small></span>
+            <span class="stat-lbl">1:1 米制实景尺度</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-val">104<small>+栋</small></span>
+            <span class="stat-lbl">官方编号建筑全覆盖</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-val">5<small>大水系</small></span>
+            <span class="stat-lbl">双子湖·青年湖生态景观</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-val">24<small>h</small></span>
+            <span class="stat-lbl">实时光影与晴雨瑞雪</span>
+          </div>
+        </div>
+
+        <div class="welcome-keys">
+          <div class="key-item"><kbd>W A S D</kbd><span>角色漫游 / 驾驶</span></div>
+          <div class="key-item"><kbd>F</kbd><span>骑乘校园小电驴</span></div>
+          <div class="key-item"><kbd>V</kbd><span>高空鸟瞰沙盘</span></div>
+          <div class="key-item"><kbd>M</kbd><span>全校电子总导图</span></div>
+          <div class="key-item"><kbd>H</kbd><span>纯净截图/录屏视图</span></div>
+        </div>
+
+        <div class="welcome-actions">
+          <button id="welcome-start-btn" class="hero-btn primary">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2">
+              <polygon points="5 3 19 12 5 21 5 3" fill="currentColor" stroke="none" />
+            </svg>
+            <span>进入校园漫游</span>
+          </button>
+          <button id="welcome-map-btn" class="hero-btn secondary">
+            <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2">
+              <polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6" />
+              <line x1="8" y1="2" x2="8" y2="18" />
+              <line x1="16" y1="6" x2="16" y2="22" />
+            </svg>
+            <span>浏览全校总导图 (M)</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== 纯净视图（作品集截图/录屏模式）恢复浮标 ==================== -->
+    <button id="zen-restore-btn" class="zen-restore-pill glass hidden" title="快捷键 H 或 Esc 恢复界面">
+      <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+        <circle cx="12" cy="12" r="3" />
+      </svg>
+      <span>退出纯净视图 (H)</span>
+    </button>
+
+    <!-- ==================== 顶部三栏主 HUD 导航控制台 ==================== -->
+    <header class="hud-topbar hud-chrome">
+      <!-- 左栏：品牌标识与实时空间遥测 -->
+      <div class="brand-card glass">
+        <div class="crest-badge" title="天津商业大学校徽">
+          <svg viewBox="0 0 64 64" width="26" height="26" fill="none" stroke="#ffffff" stroke-width="3">
+            <circle cx="32" cy="32" r="28" stroke-width="2.2" opacity="0.88" />
+            <path d="M22 17 L32 11 L42 17" />
+            <path d="M27 20 L25 28 L17 32 L14 48 L24 44 L24 37" />
+            <path d="M37 20 L39 28 L47 32 L50 48 L40 44 L40 37" />
+            <path d="M26 35 L32 30 L38 35" />
+          </svg>
+        </div>
+        <div class="brand-texts">
+          <div class="brand-title-row">
+            <h1>网上天商</h1>
+            <span class="brand-tag">3D CAMPUS</span>
+            <button id="btn-open-welcome" class="info-mini-btn" title="查看项目概览与操作指南">
+              <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2">
+                <circle cx="12" cy="12" r="10" />
+                <line x1="12" y1="16" x2="12" y2="12" />
+                <line x1="12" y1="8" x2="12.01" y2="8" />
+              </svg>
+            </button>
+          </div>
+          <div class="telemetry-row">
+            <span class="live-dot"></span>
+            <p id="nearby-hint">天津商业大学（北辰主校区 · 光荣道409号）</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- 中栏：全局指令搜索与核心地标巡礼 Dock -->
+      <div class="search-panel glass">
+        <div class="search-row">
+          <svg class="search-svg" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2">
+            <circle cx="11" cy="11" r="8" />
+            <line x1="21" y1="21" x2="16.65" y2="16.65" />
+          </svg>
+          <input
+            id="search-input"
+            type="text"
+            placeholder="搜索 1–104 号楼宇、学院或设施（如：91、新图书馆、体育馆、FIU、五食堂）..."
+            autocomplete="off"
+          />
+          <kbd class="search-kbd" id="search-kbd-hint">/</kbd>
+          <button id="search-clear" class="icon-btn hidden" title="清空">
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2">
+              <line x1="18" y1="6" x2="6" y2="18" />
+              <line x1="6" y1="6" x2="18" y2="18" />
+            </svg>
+          </button>
+        </div>
+        <div id="search-results" class="search-dropdown hidden"></div>
+
+        <div class="quick-chips">
+          <span class="chip-label">地标巡礼</span>
+          <button class="quick-chip active" data-goto-gate="gate_main">主校门&amp;3教</button>
+          <button class="quick-chip" data-goto-id="91">#91 新图书馆</button>
+          <button class="quick-chip" data-goto-id="92">#92 4号实验楼</button>
+          <button class="quick-chip" data-goto-id="95">#95 体育馆</button>
+          <button class="quick-chip" data-goto-id="96">#96 FIU塔楼</button>
+          <button class="quick-chip" data-goto-spot="youth_lake">青年湖双亭</button>
+          <button class="quick-chip" data-goto-id="50">#50 五食堂</button>
+        </div>
+      </div>
+
+      <!-- 右栏：漫游模式矩阵与天象光影控制台 -->
+      <div class="env-toolbar glass">
+        <div class="toolbar-row">
+          <button id="btn-scooter" class="action-pill primary" title="骑上或停靠校园小电驴 (快捷键 F / G)">
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.1">
+              <circle cx="5.5" cy="17.5" r="3" />
+              <circle cx="18.5" cy="17.5" r="3" />
+              <path d="M15 6h3l2 8h-3.5M6 17.5h7l2-6H9.5l-2 3.5" />
+            </svg>
+            <span id="btn-scooter-text">骑小电驴 (F)</span>
+          </button>
+          <button id="btn-view-mode" class="action-pill" title="切换高空自由鸟瞰沙盘视角 (快捷键 V)">
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.1">
+              <path d="M12 2L2 7l10 5 10-5-10-5z" />
+              <path d="M2 17l10 5 10-5" />
+              <path d="M2 12l10 5 10-5" />
+            </svg>
+            <span id="btn-view-text">鸟瞰沙盘 (V)</span>
+          </button>
+          <button id="btn-fullmap" class="action-pill" title="打开全校交互式电子总导图 (快捷键 M)">
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.1">
+              <polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6" />
+              <line x1="8" y1="2" x2="8" y2="18" />
+              <line x1="16" y1="6" x2="16" y2="22" />
+            </svg>
+            <span>全校导图 (M)</span>
+          </button>
+          <button id="btn-editor" class="action-pill" title="可视化校准微调建筑数据">
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.1">
+              <line x1="4" y1="21" x2="4" y2="14" />
+              <line x1="4" y1="10" x2="4" y2="3" />
+              <line x1="12" y1="21" x2="12" y2="12" />
+              <line x1="12" y1="8" x2="12" y2="3" />
+              <line x1="20" y1="21" x2="20" y2="16" />
+              <line x1="20" y1="12" x2="20" y2="3" />
+              <line x1="1" y1="14" x2="7" y2="14" />
+              <line x1="9" y1="8" x2="15" y2="8" />
+              <line x1="17" y1="16" x2="23" y2="16" />
+            </svg>
+            <span>校准</span>
+          </button>
+          <button id="btn-zen" class="action-pill icon-only" title="纯净截图/作品集展示视图 (快捷键 H)">
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.1">
+              <rect x="3" y="3" width="18" height="18" rx="2" />
+              <circle cx="8.5" cy="8.5" r="1.5" />
+              <polyline points="21 15 16 10 5 21" />
+            </svg>
+          </button>
+        </div>
+
+        <div class="toolbar-row env-controls">
+          <div class="time-box">
+            <span id="time-label" class="tabular">14:30</span>
+            <input id="time-slider" type="range" min="0" max="23.9" step="0.1" value="14.5" />
+            <div class="segmented-group">
+              <button class="seg-btn" data-time="7.5" title="清晨 07:30">晨</button>
+              <button class="seg-btn active" data-time="14.5" title="晴昼 14:30">昼</button>
+              <button class="seg-btn" data-time="18.1" title="天商晚霞 18:06">霞</button>
+              <button class="seg-btn" data-time="21.0" title="静谧夜景 21:00">夜</button>
+            </div>
+          </div>
+
+          <span class="toolbar-divider"></span>
+
+          <div class="segmented-group weather-box">
+            <button class="seg-btn weather-btn active" data-weather="sunny" title="晴朗">晴</button>
+            <button class="seg-btn weather-btn" data-weather="rain" title="细雨">雨</button>
+            <button class="seg-btn weather-btn" data-weather="snow" title="天津冬日瑞雪">瑞雪</button>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- ==================== 左下角 GTA 战术雷达与数字仪表盘 ==================== -->
+    <aside class="minimap-hud hud-chrome">
+      <div id="nav-active-banner" class="nav-banner glass hidden">
+        <div class="nav-banner-main">
+          <span class="nav-pulse-dot"></span>
+          <div class="nav-banner-texts">
+            <span id="nav-banner-text" class="nav-dest-name">导航至：#91 新图书馆</span>
+            <span id="nav-dist-text" class="nav-dest-dist tabular">剩余路程计算中...</span>
+          </div>
+        </div>
+        <button id="btn-cancel-nav" class="cancel-nav-btn">结束</button>
+      </div>
+
+      <div class="minimap-frame glass" id="minimap-click-zone" title="点击展开全校交互总导图 (M)">
+        <div class="minimap-canvas-wrap">
+          <canvas id="minimap-canvas" width="220" height="220"></canvas>
+          <span class="minimap-expand-tag">全图 M</span>
+        </div>
+        <div class="minimap-footer">
+          <div class="status-cluster">
+            <span class="mode-indicator" id="mode-dot"></span>
+            <span id="move-status-tag">步行漫游</span>
+          </div>
+          <div class="speed-cluster tabular">
+            <strong id="speed-value">0</strong>
+            <small>km/h</small>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- ==================== 建筑详情导览卡 (作品集级三栏数据面板) ==================== -->
+    <section id="building-card" class="building-card glass hud-chrome hidden">
+      <div class="card-watermark" id="card-watermark">#91</div>
+      <div class="card-header">
+        <div class="card-title-wrap">
+          <span id="card-badge" class="cat-badge">图书地标</span>
+          <h2 id="card-title">#91 新图书馆</h2>
+        </div>
+        <button id="card-close" class="icon-btn round-close" title="关闭 (Esc)">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2">
+            <line x1="18" y1="6" x2="6" y2="18" />
+            <line x1="6" y1="6" x2="18" y2="18" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="card-kpi-grid">
+        <div class="kpi-cell">
+          <span class="kpi-label">层数 / 建筑高度</span>
+          <strong id="card-kpi-height" class="kpi-val tabular">5F · 20.5m</strong>
+        </div>
+        <div class="kpi-cell">
+          <span class="kpi-label">平面规模</span>
+          <strong id="card-kpi-size" class="kpi-val tabular">130 × 74m</strong>
+        </div>
+        <div class="kpi-cell">
+          <span class="kpi-label">距您当前</span>
+          <strong id="card-kpi-dist" class="kpi-val highlight tabular">45 m</strong>
+        </div>
+      </div>
+
+      <p id="card-meta" class="hidden"></p>
+      <p id="card-desc" class="card-desc"></p>
+
+      <div class="card-actions">
+        <button id="card-btn-nav" class="card-btn primary">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2">
+            <polygon points="3 11 22 2 13 21 11 13 3 11" />
+          </svg>
+          <span>路线导航</span>
+        </button>
+        <button id="card-btn-tp" class="card-btn accent">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2">
+            <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />
+          </svg>
+          <span>最佳机位直达</span>
+        </button>
+        <button id="card-btn-edit" class="card-btn ghost" title="微调该建筑参数">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.1">
+            <path d="M12 20h9" />
+            <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z" />
+          </svg>
+          <span>校准</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- ==================== 右侧“可视化校准编辑模式”抽屉 ==================== -->
+    <aside id="editor-drawer" class="editor-drawer glass hud-chrome hidden">
+      <div class="drawer-header">
+        <div class="drawer-title-group">
+          <span class="drawer-accent-bar"></span>
+          <h3>空间建筑校准工作台</h3>
+        </div>
+        <button id="editor-close" class="icon-btn round-close" title="关闭工作台">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2">
+            <line x1="18" y1="6" x2="6" y2="18" />
+            <line x1="6" y1="6" x2="18" y2="18" />
+          </svg>
+        </button>
+      </div>
+      <p class="drawer-tip">
+        在三维场景中<strong>点选任意楼宇</strong>即可实时调整空间体量、配色与说明，自动持久化至浏览器本地并支持导出标准 JSON。
+      </p>
+
+      <div id="editor-empty" class="editor-empty">
+        请在三维画面中点击一栋建筑载入参数，或点击下方按钮在角色前方新建地标。
+      </div>
+
+      <form id="editor-form" class="editor-form hidden">
+        <div class="form-grid-2">
+          <label>
+            官方编号
+            <input id="ed-num" type="number" placeholder="如 91" />
+          </label>
+          <label>
+            功能分类
+            <select id="ed-category">
+              <option value="图书地标">图书地标</option>
+              <option value="教学科研">教学科研</option>
+              <option value="食堂生活">食堂生活</option>
+              <option value="学生公寓">学生公寓</option>
+              <option value="运动场馆">运动场馆</option>
+              <option value="行政办公">行政办公</option>
+              <option value="教工培训">教工培训</option>
+              <option value="后勤配套">后勤配套</option>
+            </select>
+          </label>
+        </div>
+
+        <label>
+          建筑名称（含学院/部门）
+          <input id="ed-name" type="text" />
+        </label>
+
+        <div class="form-grid-2">
+          <label>
+            外墙主色
+            <input id="ed-color" type="color" />
+          </label>
+          <label>
+            楼层数 (Floors)
+            <input id="ed-floors" type="number" min="1" max="25" step="1" />
+          </label>
+        </div>
+
+        <div class="form-grid-3">
+          <label>
+            宽 W(m)
+            <input id="ed-w" type="number" min="6" max="240" step="1" />
+          </label>
+          <label>
+            深 D(m)
+            <input id="ed-d" type="number" min="6" max="240" step="1" />
+          </label>
+          <label>
+            高 H(m)
+            <input id="ed-h" type="number" min="4" max="90" step="0.5" />
+          </label>
+        </div>
+
+        <div class="form-grid-2">
+          <label>
+            东西坐标 X(m)
+            <input id="ed-x" type="number" step="2" />
+          </label>
+          <label>
+            南北坐标 Z(m)
+            <input id="ed-z" type="number" step="2" />
+          </label>
+        </div>
+
+        <label>
+          建筑介绍说明
+          <textarea id="ed-desc" rows="3"></textarea>
+        </label>
+      </form>
+
+      <div class="drawer-footer">
+        <button id="btn-add-marker" class="card-btn accent">+ 在当前面前新增地标</button>
+        <div class="form-grid-2">
+          <button id="btn-export-json" class="card-btn primary">导出 JSON</button>
+          <button id="btn-reset-data" class="card-btn ghost">恢复默认</button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- ==================== 右下角精简键位速查条 ==================== -->
+    <footer class="controls-legend glass hud-chrome">
+      <span><kbd>WASD</kbd> 漫游</span>
+      <span><kbd>Shift</kbd> 加速</span>
+      <span><kbd>拖拽</kbd> 视角</span>
+      <span><kbd>F</kbd> 电驴</span>
+      <span><kbd>G</kbd> 召唤</span>
+      <span><kbd>V</kbd> 鸟瞰</span>
+      <span><kbd>M</kbd> 导图</span>
+      <span><kbd>H</kbd> 纯净截图</span>
+    </footer>
+
+    <!-- ==================== M 键全屏交互式电子总导图（双栏数字沙盘 + 104楼宇检索目录） ==================== -->
+    <div id="fullmap-modal" class="fullmap-modal hidden">
+      <div class="fullmap-container glass-heavy">
+        <div class="fullmap-header">
+          <div class="fullmap-title-block">
+            <div class="fullmap-badge">CAMPUS MASTERPLAN</div>
+            <div>
+              <h2>天津商业大学（北辰主校区）交互式数字总导图</h2>
+              <p>支持鼠标<strong>拖拽平移</strong>与<strong>滚轮缩放</strong>，点选任意楼宇即可规划三维地面导航路线或一键瞬移直达</p>
+            </div>
+          </div>
+
+          <div class="filter-tabs" id="fullmap-filters">
+            <button class="filter-tab active" data-cat="ALL">全部楼宇</button>
+            <button class="filter-tab" data-cat="图书地标">图书地标</button>
+            <button class="filter-tab" data-cat="教学科研">教学科研</button>
+            <button class="filter-tab" data-cat="食堂生活">食堂生活</button>
+            <button class="filter-tab" data-cat="学生公寓">学生公寓</button>
+            <button class="filter-tab" data-cat="运动场馆">运动场馆</button>
+            <button class="filter-tab" data-cat="行政办公">行政办公</button>
+          </div>
+
+          <button id="fullmap-close" class="action-pill close-map-btn">
+            <span>返回三维场景 (M / Esc)</span>
+          </button>
+        </div>
+
+        <div class="fullmap-workspace">
+          <!-- 左侧矢量总图画布 -->
+          <div class="fullmap-body">
+            <canvas id="fullmap-canvas" width="1280" height="800"></canvas>
+            <div id="fullmap-tooltip" class="fullmap-tooltip hidden"></div>
+
+            <!-- 地图缩放与复位悬浮控件 -->
+            <div class="map-zoom-controls glass">
+              <button id="map-zoom-in" title="放大">+</button>
+              <button id="map-zoom-out" title="缩小">−</button>
+              <button id="map-zoom-reset" title="全局居中复位">复位</button>
+            </div>
+
+            <!-- 图例说明角标 -->
+            <div class="map-legend-bar glass">
+              <span><i style="background:#38bdf8"></i>图书地标</span>
+              <span><i style="background:#60a5fa"></i>教学科研</span>
+              <span><i style="background:#fb923c"></i>食堂生活</span>
+              <span><i style="background:#c084fc"></i>教工培训</span>
+              <span><i style="background:#d99b66"></i>学生公寓</span>
+              <span><i style="background:#2dd4bf"></i>运动场馆</span>
+              <span><i style="background:#ff4d2d"></i>当前位置</span>
+            </div>
+          </div>
+
+          <!-- 右侧全校楼宇索引目录与快速预览侧栏 -->
+          <aside class="fullmap-sidebar">
+            <div class="sidebar-search-box">
+              <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="11" cy="11" r="8" />
+                <line x1="21" y1="21" x2="16.65" y2="16.65" />
+              </svg>
+              <input id="fullmap-dir-search" type="text" placeholder="在目录中筛选楼号或名称..." autocomplete="off" />
+            </div>
+
+            <div id="fullmap-selected-preview" class="sidebar-preview hidden">
+              <div class="sp-top">
+                <span id="sp-cat" class="cat-badge">图书地标</span>
+                <span id="sp-dist" class="sp-dist tabular">120m</span>
+              </div>
+              <h4 id="sp-title">#91 新图书馆</h4>
+              <p id="sp-desc"></p>
+              <div class="sp-actions">
+                <button id="sp-btn-nav" class="card-btn primary">路线导航</button>
+                <button id="sp-btn-tp" class="card-btn accent">立即传送</button>
+              </div>
+            </div>
+
+            <div class="sidebar-list-header">
+              <span>楼宇索引名录</span>
+              <small id="fullmap-count-label" class="tabular">109 处</small>
+            </div>
+            <div id="fullmap-directory-list" class="sidebar-directory-list"></div>
+          </aside>
+        </div>
+      </div>
+    </div>
+
+    <!-- 轻提示 Toast -->
+    <div id="toast-container" class="toast-container"></div>
+
+  </body>
+</html>
