@@ -16,6 +16,7 @@ import { HoverBubble } from './HoverBubble';
 import { CreatorDialog } from './CreatorDialog';
 
 interface PixelDeskStageProps {
+  paused?: boolean;
   timeMode: RoomTimeMode;
   characterPhase: CharacterPhase;
   dialogueIndex: number;
@@ -33,6 +34,7 @@ interface PixelDeskStageProps {
  * - 鼠标移动精准映射逻辑像素坐标，悬停触发 1px 纯白发光描边 + 清新游戏对话气泡
  */
 export function PixelDeskStage({
+  paused = false,
   timeMode,
   characterPhase,
   dialogueIndex,
@@ -104,9 +106,11 @@ export function PixelDeskStage({
       rafId = window.requestAnimationFrame(renderFrame);
     };
 
-    rafId = window.requestAnimationFrame(renderFrame);
+    if (!paused) {
+      rafId = window.requestAnimationFrame(renderFrame);
+    }
     return () => window.cancelAnimationFrame(rafId);
-  }, []);
+  }, [paused]);
 
   const resolveHit = useCallback((clientX: number, clientY: number): SceneTargetId | null => {
     const canvas = canvasRef.current;

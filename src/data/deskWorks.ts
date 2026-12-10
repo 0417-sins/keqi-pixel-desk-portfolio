@@ -19,6 +19,13 @@ export type WorkId =
   | 'digital-twin'
   | 'ai-prompts';
 
+/**
+ * 作品打开方式：
+ * - 'external': 单独新窗口跳转到独立网站（适用于体积最大的 3D 匹克球游戏）
+ * - 'in-site':  直接在主站内切换到全屏作品浏览页（带顶部一键返回像素书桌与作品切换栏）
+ */
+export type WorkOpenMode = 'external' | 'in-site';
+
 export interface DeskWorkItem {
   /** 内部唯一标识（请勿修改） */
   id: WorkId;
@@ -34,10 +41,12 @@ export interface DeskWorkItem {
   tagline: string;
   /** 作品亮点（未配置链接时在弹窗里展示给面试官） */
   highlights: string[];
+  /** 点击后的打开方式：独立新窗口跳转 或 主站内全屏浏览页 */
+  openMode: WorkOpenMode;
   /**
-   * 独立网站跳转地址：
+   * 作品网页地址：
    * - 留空 '' 时：点击物品会弹出像素风作品简介与「临时链接试跳框」
-   * - 填写后：点击物品会直接在新标签页打开该独立网站！
+   * - 填写后：按 openMode 自动在主站内打开浏览页或单独跳转独立网站
    */
   url: string;
   /** 推荐放入本地静态网站的参考路径提示 */
@@ -59,6 +68,7 @@ export const DESK_WORKS: DeskWorkItem[] = [
       '清爽明快的独立游戏视觉界面与计分系统',
       '浏览器即开即玩，无需安装客户端',
     ],
+    openMode: 'external',
     url: './sites/pickleball/index.html',
     suggestedLocalPath: './sites/pickleball/index.html',
     accentColor: '#38B2AC',
@@ -75,6 +85,7 @@ export const DESK_WORKS: DeskWorkItem[] = [
       '直觉化的状态灯效与反馈细节设计',
       '兼顾实体握持人体工学与多设备操控流程',
     ],
+    openMode: 'in-site',
     url: './sites/smart-remote/index.html',
     suggestedLocalPath: './sites/smart-remote/index.html',
     accentColor: '#FF6B35',
@@ -91,6 +102,7 @@ export const DESK_WORKS: DeskWorkItem[] = [
       '富有生命感的律动光效与情绪陪伴表达',
       '探索工业设计与创意编程结合的实验作品',
     ],
+    openMode: 'in-site',
     url: './sites/electronic-flower/index.html',
     suggestedLocalPath: './sites/electronic-flower/index.html',
     accentColor: '#F472B6',
@@ -107,6 +119,7 @@ export const DESK_WORKS: DeskWorkItem[] = [
       '将枯燥知识点转化为可视、可漫游的互动场景',
       '面向未来空间计算与教育场景的交互原型验证',
     ],
+    openMode: 'in-site',
     url: './sites/digital-twin/index.html',
     suggestedLocalPath: './sites/digital-twin/index.html',
     accentColor: '#3B82F6',
@@ -123,6 +136,7 @@ export const DESK_WORKS: DeskWorkItem[] = [
       '包含材质、光影、构图与镜头语言的系统化拆解',
       '支持快速检索与复制，让 AIGC 稳定服务真实设计落地',
     ],
+    openMode: 'in-site',
     url: './sites/ai-prompts/index.html',
     suggestedLocalPath: './sites/ai-prompts/index.html',
     accentColor: '#F59E0B',
@@ -159,7 +173,7 @@ export const CREATOR_PROFILE: CreatorProfile = {
     },
     {
       speakerMood: '期待交流 💬',
-      text: '直接点击桌上或墙上的任意物件，就能跳转到对应作品的独立网站试玩体验。点一下右上角的像素小窗还能切换清晨、黄昏和星空夜灯哦！感谢来访，期待与你合作交流～',
+      text: '点击桌上的像素电脑会单独打开 3D 匹克球游戏网站畅玩；点击遥控器、电子花、墙上学校地图或相框，则直接在主站切换到对应浏览页，随时一键返回书桌！点右上角小窗还能切昼夜光线哦～',
     },
   ],
   skills: ['工业产品设计', '交互原型', '网页游戏开发', '数字孪生', 'AIGC 视觉工作流'],

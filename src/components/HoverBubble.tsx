@@ -57,7 +57,13 @@ export function HoverBubble({
     tag = work.objectName;
     tagBg = work.accentColor;
     desc = work.tagline;
-    cta = hasUrl ? '▶ 点击直接跳转独立网站 ↗' : '▶ 点击查看作品卡片 / 填入网址 ↗';
+    if (!hasUrl) {
+      cta = '▶ 点击查看作品卡片 / 填入网址';
+    } else if (work.openMode === 'external') {
+      cta = '▶ 点击单独跳转独立游戏网站 ↗';
+    } else {
+      cta = '▶ 点击在主站打开浏览页 →';
+    }
   }
 
   return (

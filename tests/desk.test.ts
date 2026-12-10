@@ -7,6 +7,7 @@ import {
   TURN_DURATION_MS,
 } from '../src/core/characterState';
 import { normalizeSafeUrl, resolveEffectiveWorkUrl } from '../src/core/linkManager';
+import { formatInSiteWorkHash, parseInSiteWorkHash } from '../src/core/inSiteRoute';
 import { CREATOR_PROFILE, DESK_WORKS } from '../src/data/deskWorks';
 import {
   clientToLogical,
@@ -151,5 +152,26 @@ describe('Safe Link Manager & 5 Desk Works Configuration', () => {
     expect(getNextTimeMode('morning')).toBe('sunset');
     expect(getNextTimeMode('sunset')).toBe('night');
     expect(getNextTimeMode('night')).toBe('morning');
+  });
+
+  it('routes only pickleball as external standalone site and the other 4 works as in-site browsing pages', () => {
+    const externalIds = DESK_WORKS.filter((w) => w.openMode === 'external').map((w) => w.id);
+    const inSiteIds = DESK_WORKS.filter((w) => w.openMode === 'in-site').map((w) => w.id);
+
+    expect(externalIds).toEqual(['pickleball']);
+    expect(inSiteIds).toEqual([
+      'smart-remote',
+      'electronic-flower',
+      'digital-twin',
+      'ai-prompts',
+    ]);
+
+    for (const id of inSiteIds) {
+      const hash = formatInSiteWorkHash(id);
+      expect(parseInSiteWorkHash(hash)).toBe(id);
+    }
+    expect(parseInSiteWorkHash('#/work/pickleball')).toBeNull();
+    expect(parseInSiteWorkHash('#/work/unknown')).toBeNull();
+    expect(parseInSiteWorkHash('')).toBeNull();
   });
 });

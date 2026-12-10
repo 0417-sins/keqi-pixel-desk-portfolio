@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { DESK_WORKS, type DeskWorkItem, type WorkId } from './data/deskWorks';
+import { CREATOR_PROFILE, DESK_WORKS, type DeskWorkItem, type WorkId } from './data/deskWorks';
 import {
   clearCustomWorkUrl,
   loadCustomUrlMap,
   resolveEffectiveWorkUrl,
   saveCustomWorkUrl,
 } from './core/linkManager';
+import { formatInSiteWorkHash, parseInSiteWorkHash } from './core/inSiteRoute';
 import {
   advanceDialoguePage,
   createInitialCharacterState,
@@ -18,7 +19,7 @@ import { getNextTimeMode, ROOM_PALETTES, type RoomTimeMode } from './pixel/palet
 import type { SceneTargetId } from './pixel/hitTest';
 import { PixelDeskStage } from './components/PixelDeskStage';
 import { WorkPortalModal } from './components/WorkPortalModal';
-import { CREATOR_PROFILE } from './data/deskWorks';
+import { InSiteWorkBrowser } from './components/InSiteWorkBrowser';
 
 export function App() {
   const [timeMode, setTimeMode] = useState<RoomTimeMode>('morning');
@@ -27,6 +28,9 @@ export function App() {
   const [character, setCharacter] = useState(createInitialCharacterState);
   const [customUrls, setCustomUrls] = useState<Partial<Record<WorkId, string>>>(() =>
     loadCustomUrlMap()
+  );
+  const [activeInSiteWorkId, setActiveInSiteWorkId] = useState<WorkId | null>(() =>
+    typeof window !== 'undefined' ? parseInSiteWorkHash(window.location.hash) : null
   );
   const [portalWork, setPortalWork] = useState<DeskWorkItem | null>(null);
   const [linksManagerOpen, setLinksManagerOpen] = useState(false);
@@ -39,6 +43,19 @@ export function App() {
     }
     return result;
   }, [customUrls]);
+
+  // 同步浏览器前进/后退按钮与地址栏 #/work/<id> 路由
+  useEffect(() => {
+    const syncFromHash = () => {
+      setActiveInSiteWorkId(parseInSiteWorkHash(window.location.hash));
+    };
+    window.addEventListener('hashchange', syncFromHash);
+    window.addEventListener('popstate', syncFromHash);
+    return () => {
+      window.removeEventListener('hashchange', syncFromHash);
+      window.removeEventListener('popstate', syncFromHash);
+    };
+  }, []);
 
   // 推进主角转身过渡帧状态机（仅在转身过渡态时开启轻量 rAF）
   useEffect(() => {
@@ -68,13 +85,52 @@ export function App() {
     setToastMsg(msg);
   }, []);
 
-  const handleLaunchWorkUrl = useCallback(
+  /** 单独新窗口跳转到独立网站（默认用于体积最大的 3D 匹克球游戏，也供站内浏览页右上角「新窗口全屏」调用） */
+  const handleOpenExternalUrl = useCallback(
     (work: DeskWorkItem, url: string) => {
       pixelAudio.playLaunchPortal();
-      showToast(`正在前往独立网站：${work.title} ↗`);
+      showToast(`正在打开独立网站：${work.title} ↗`);
       window.open(url, '_blank', 'noopener,noreferrer');
     },
     [showToast]
+  );
+
+  /** 直接在主站内切换到全屏作品浏览页（不跳出主站，支持浏览器后退键返回书桌） */
+  const handleEnterInSiteWork = useCallback((work: DeskWorkItem) => {
+    pixelAudio.playLaunchPortal();
+    setPortalWork(null);
+    setLinksManagerOpen(false);
+    setHoveredTarget(null);
+    const nextHash = formatInSiteWorkHash(work.id);
+    if (window.location.hash !== nextHash) {
+      window.history.pushState(null, '', nextHash);
+    }
+    setActiveInSiteWorkId(work.id);
+  }, []);
+
+  /** 从站内作品浏览页一键返回像素书桌 */
+  const handleBackToDesk = useCallback(() => {
+    pixelAudio.playCreatorReturn();
+    if (window.location.hash.startsWith('#/work/')) {
+      window.history.pushState(
+        null,
+        '',
+        `${window.location.pathname}${window.location.search}`
+      );
+    }
+    setActiveInSiteWorkId(null);
+  }, []);
+
+  /** 根据作品的 openMode 自动分流：匹克球独立跳转 vs 其余 4 项站内浏览 */
+  const handleActivateWork = useCallback(
+    (work: DeskWorkItem, url: string) => {
+      if (work.openMode === 'external') {
+        handleOpenExternalUrl(work, url);
+      } else {
+        handleEnterInSiteWork(work);
+      }
+    },
+    [handleEnterInSiteWork, handleOpenExternalUrl]
   );
 
   const handleHoverChange = useCallback((next: SceneTargetId | null) => {
@@ -111,12 +167,11 @@ export function App() {
         return;
       }
 
-      // 5 件核心作品物件：已填网址直接新标签页跳转独立网站；未填则弹出像素传送门卡
       const work = DESK_WORKS.find((w) => w.id === target);
       if (!work) return;
       const url = effectiveUrls[work.id];
       if (url) {
-        handleLaunchWorkUrl(work, url);
+        handleActivateWork(work, url);
       } else {
         pixelAudio.playLaunchPortal();
         setCharacter((prev) => dismissCharacterGreeting(prev));
@@ -124,7 +179,7 @@ export function App() {
         setPortalWork(work);
       }
     },
-    [effectiveUrls, handleLaunchWorkUrl, showToast]
+    [effectiveUrls, handleActivateWork, showToast]
   );
 
   const handleSaveCustomUrl = useCallback((id: WorkId, rawUrl: string): boolean => {
@@ -145,6 +200,15 @@ export function App() {
     });
   }, []);
 
+  const activeInSiteWork = useMemo(
+    () =>
+      activeInSiteWorkId
+        ? DESK_WORKS.find((w) => w.id === activeInSiteWorkId && w.openMode === 'in-site') ?? null
+        : null,
+    [activeInSiteWorkId]
+  );
+  const activeInSiteUrl = activeInSiteWork ? effectiveUrls[activeInSiteWork.id] : null;
+
   const palette = ROOM_PALETTES[timeMode];
 
   return (
@@ -157,7 +221,7 @@ export function App() {
             <span>KEQI&apos;S PIXEL DESK</span>
           </div>
           <div className="desk-subtitle-pill">
-            点击桌上与墙上的物品直达独立作品网站 · 点击背坐主角转身打招呼
+            点击电脑单独打开 3D 匹克球网站 · 点击其余物品在站内浏览 · 点击背坐主角打招呼
           </div>
         </div>
 
@@ -200,8 +264,9 @@ export function App() {
         </div>
       </header>
 
-      {/* 核心 320×180 清新像素游戏互动书桌舞台 */}
+      {/* 核心 320×180 清新像素游戏互动书桌舞台（站内浏览页激活时暂停后台绘制省电省显存） */}
       <PixelDeskStage
+        paused={Boolean(activeInSiteWork && activeInSiteUrl)}
         timeMode={timeMode}
         characterPhase={character.phase}
         dialogueIndex={character.dialogueIndex}
@@ -221,10 +286,11 @@ export function App() {
         }}
       />
 
-      {/* 底部 6 项像素快捷索引条（悬停与桌面像素物件双向高亮联动，面试官零迷路） */}
+      {/* 底部 6 项像素快捷索引条（↗ 表示单独跳转独立游戏站，→ 表示站内浏览页） */}
       <nav className="desk-bottom-dock" aria-label="书桌作品快捷导航">
         {DESK_WORKS.map((work) => {
           const hasUrl = Boolean(effectiveUrls[work.id]);
+          const arrowSymbol = !hasUrl ? '·' : work.openMode === 'external' ? '↗' : '→';
           return (
             <button
               key={work.id}
@@ -241,7 +307,7 @@ export function App() {
                 aria-hidden="true"
               />
               <span>{work.shortLabel}</span>
-              <span className="dock-item-status">{hasUrl ? '↗' : '·'}</span>
+              <span className="dock-item-status">{arrowSymbol}</span>
             </button>
           );
         })}
@@ -263,6 +329,18 @@ export function App() {
         </button>
       </nav>
 
+      {/* 站内全屏作品浏览页（遥控器、电子花、学校地图、AI相框） */}
+      {activeInSiteWork && activeInSiteUrl && (
+        <InSiteWorkBrowser
+          work={activeInSiteWork}
+          url={activeInSiteUrl}
+          effectiveUrls={effectiveUrls}
+          onBackToDesk={handleBackToDesk}
+          onSwitchWork={handleEnterInSiteWork}
+          onOpenExternal={handleOpenExternalUrl}
+        />
+      )}
+
       {/* 作品独立网站传送门卡 / 5 网址总览管理弹窗 */}
       <WorkPortalModal
         activeWork={portalWork}
@@ -270,7 +348,7 @@ export function App() {
         effectiveUrls={effectiveUrls}
         onSaveUrl={handleSaveCustomUrl}
         onClearUrl={handleClearCustomUrl}
-        onLaunchUrl={handleLaunchWorkUrl}
+        onLaunchUrl={handleActivateWork}
         onClose={() => {
           setPortalWork(null);
           setLinksManagerOpen(false);
