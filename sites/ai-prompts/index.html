@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>AIGC 提示词工程与云端提示词库 · KEQI STUDIO</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23111622'/%3E%3Cpath d='M32 12l5.2 14.8L52 32l-14.8 5.2L32 52l-5.2-14.8L12 32l14.8-5.2z' fill='%23F59E0B'/%3E%3C/svg%3E" />
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <div class="bg-grid" aria-hidden="true"></div>
+
+    <header class="topbar">
+      <div class="topbar-inner">
+        <div class="brand">
+          <span class="brand-badge" aria-hidden="true">✦</span>
+          <div>
+            <div class="brand-title">AIGC 提示词工程 · 云端提示词库</div>
+            <div class="brand-sub">STRUCTURED PROMPT SYSTEM &amp; CLOUD TOKEN STUDIO</div>
+          </div>
+        </div>
+        <div class="topbar-stats">
+          <span class="stat-pill"><i class="dot dot-emerald"></i> 云端词库已同步 · <strong id="totalCount">0</strong> 组模板</span>
+          <span class="stat-pill"><i class="dot dot-amber"></i> 安全合规摄影与工业渲染词元</span>
+        </div>
+      </div>
+    </header>
+
+    <main class="container">
+      <!-- 顶部 Hero 与实时检索栏 -->
+      <section class="hero-card">
+        <div class="hero-copy">
+          <p class="eyebrow">AIGC WORKFLOW · PROMPT ENGINEERING ARCHIVE</p>
+          <h1>从灵感碎片到高可控商业出图</h1>
+          <p class="hero-desc">
+            沉淀自产品设计渲染、棚拍人像布光、空间概念建筑与胶片摄影的实战词元库。支持按场景分类检索、云端词元自由拼装，以及一键复制可直接投喂给生图模型的结构化 Prompt。
+          </p>
+        </div>
+        <div class="search-panel">
+          <label class="search-box" for="searchInput">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <circle cx="11" cy="11" r="8" />
+              <line x1="21" y1="21" x2="16.65" y2="16.65" />
+            </svg>
+            <input
+              id="searchInput"
+              type="search"
+              placeholder="搜索关键词：丁达尔效应、拉丝金属、35mm、磨砂玻璃、富士胶片..."
+              autocomplete="off"
+            />
+            <button id="clearSearchBtn" class="clear-search hidden" type="button" aria-label="清空搜索">清空</button>
+          </label>
+          <div class="quick-tags" id="quickTags" aria-label="热门检索词">
+            <button type="button" class="quick-tag" data-query="丁达尔">丁达尔效应</button>
+            <button type="button" class="quick-tag" data-query="磨砂玻璃">磨砂玻璃</button>
+            <button type="button" class="quick-tag" data-query="35mm">35mm 镜头</button>
+            <button type="button" class="quick-tag" data-query="富士">富士胶片</button>
+            <button type="button" class="quick-tag" data-query="宣纸">宣纸水墨</button>
+            <button type="button" class="quick-tag" data-query="Octane">OC 渲染</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 云端词库拼装工作台 -->
+      <section class="workbench" aria-label="云端提示词库拼装面板">
+        <div class="workbench-head">
+          <div>
+            <span class="section-tag">CLOUD TOKEN ASSEMBLER</span>
+            <h2>云端词元拼装工作台</h2>
+          </div>
+          <div class="workbench-actions">
+            <button type="button" class="btn btn-ghost" id="randomComboBtn">随机灵感组合</button>
+            <button type="button" class="btn btn-ghost" id="resetBuilderBtn">重置词元</button>
+            <button type="button" class="btn btn-primary" id="copyBuiltBtn">一键复制组合 Prompt</button>
+          </div>
+        </div>
+
+        <div class="workbench-grid">
+          <div class="token-groups" id="tokenGroups">
+            <!-- JS 渲染 5 组云端词元标签 -->
+          </div>
+
+          <aside class="builder-output">
+            <div class="output-header">
+              <span>实时生成结构化 Prompt</span>
+              <span class="token-counter">已选 <strong id="selectedTokenCount">0</strong> 项词元</span>
+            </div>
+
+            <div class="ratio-row" role="group" aria-label="画面比例">
+              <span class="ratio-label">画幅比例</span>
+              <button type="button" class="ratio-chip active" data-ratio="--ar 16:9">16:9 宽屏</button>
+              <button type="button" class="ratio-chip" data-ratio="--ar 4:5">4:5 竖版</button>
+              <button type="button" class="ratio-chip" data-ratio="--ar 1:1">1:1 方图</button>
+              <button type="button" class="ratio-chip" data-ratio="--ar 9:16">9:16 海报</button>
+            </div>
+
+            <textarea
+              id="builtPromptBox"
+              class="prompt-textarea"
+              rows="6"
+              spellcheck="false"
+              aria-label="拼装后的提示词文本"
+            ></textarea>
+
+            <div class="output-tips">
+              <span>提示：支持在下方卡片点击「载入工作台」快速替换词元并二次微调。</span>
+            </div>
+          </aside>
+        </div>
+      </section>
+
+      <!-- 分类筛选栏与模板卡片区 -->
+      <section class="catalog-section" aria-label="精选提示词模板库">
+        <div class="catalog-header">
+          <div class="category-tabs" id="categoryTabs" role="tablist" aria-label="提示词分类">
+            <!-- JS 渲染分类按钮 -->
+          </div>
+          <div class="result-meta">
+            显示 <strong id="visibleCount">0</strong> / <span id="catalogTotal">0</span> 组精选提示词
+          </div>
+        </div>
+
+        <div class="prompt-grid" id="promptGrid">
+          <!-- JS 渲染提示词卡片 -->
+        </div>
+
+        <div class="empty-state hidden" id="emptyState">
+          <div class="empty-icon">☁</div>
+          <h3>未找到匹配的提示词模板</h3>
+          <p>试试更换关键词，或点击下方按钮重置筛选条件。</p>
+          <button type="button" class="btn btn-primary" id="resetAllFiltersBtn">查看全部模板</button>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="footer-inner">
+        <span>KEQI · AIGC Prompt Engineering Archive</span>
+        <span>精选安全合规商业渲染、棚拍光影、空间概念与胶片美学词元库</span>
+      </div>
+    </footer>
+
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+    <script src="./app.js"></script>
+  </body>
+</html>
