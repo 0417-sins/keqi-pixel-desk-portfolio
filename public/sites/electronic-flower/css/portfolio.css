@@ -204,35 +204,50 @@ em {
   background: linear-gradient(0deg, #0D1014 0%, rgba(13, 16, 20, 0) 100%);
 }
 
-/* 各章全出血无缝影棚底图绑定 */
+/* 各章全出血无缝影棚底图绑定（高保真 WebP；首屏即时加载，其余章节按需/空闲静默预载，绝不阻塞首屏） */
 .bg-hero {
-  background-image: url("../assets/pf_01_hero_right.png");
+  background-image: url("../assets/pf_01_hero_right.webp");
   background-position: right center;
 }
 
 .bg-philosophy {
-  background-image: url("../assets/pf_02_desk_right.png");
   background-position: center bottom;
+}
+
+.bg-philosophy.is-bg-ready {
+  background-image: url("../assets/pf_02_desk_right.webp");
 }
 
 .bg-craft {
-  background-image: url("../assets/pf_03_macro_left.png");
   background-position: left center;
 }
 
+.bg-craft.is-bg-ready {
+  background-image: url("../assets/pf_03_macro_left.webp");
+}
+
 .bg-atelier {
-  background-image: url("../assets/pf_00_bg_atelier.png");
   background-position: center center;
 }
 
+.bg-atelier.is-bg-ready {
+  background-image: url("../assets/pf_00_bg_atelier.webp");
+}
+
 .bg-series {
-  background-image: url("../assets/pf_10_species_trio_bottom.png");
   background-position: center bottom;
 }
 
+.bg-series.is-bg-ready {
+  background-image: url("../assets/pf_10_species_trio_bottom.webp");
+}
+
 .bg-closing {
-  background-image: url("../assets/pf_11_bg_closing.png");
   background-position: center bottom;
+}
+
+.bg-closing.is-bg-ready {
+  background-image: url("../assets/pf_11_bg_closing.webp");
 }
 
 /* 柔和影棚负空间空气渐变保护层（零边框，仅在极端窄屏保护文字可读性） */
@@ -487,6 +502,10 @@ em {
   min-height: 720px;
 }
 
+.specimen-stage-media {
+  display: contents;
+}
+
 .specimen-layers {
   position: absolute;
   inset: 0;
@@ -516,32 +535,35 @@ em {
 }
 
 .specimen-frame[data-frame="base"] {
-  background-image: url("../assets/pf_01_hero_right.png");
+  background-image: url("../assets/pf_01_hero_right.webp");
 }
 
-.specimen-frame[data-frame="sleep"] {
-  background-image: url("../assets/pf_04_state_sleep_right.png");
+.specimen-frame[data-frame="sleep"].is-bg-ready {
+  background-image: url("../assets/pf_04_state_sleep_right.webp");
 }
 
-.specimen-frame[data-frame="water"] {
-  background-image: url("../assets/pf_05_state_water_right.png");
+.specimen-frame[data-frame="water"].is-bg-ready {
+  background-image: url("../assets/pf_05_state_water_right.webp");
 }
 
-.specimen-frame[data-frame="superposition"] {
-  background-image: url("../assets/pf_06_state_superposition_right.png");
+.specimen-frame[data-frame="superposition"].is-bg-ready {
+  background-image: url("../assets/pf_06_state_superposition_right.webp");
 }
 
-.specimen-frame[data-frame="reset"] {
-  background-image: url("../assets/pf_07_state_reset_right.png");
+.specimen-frame[data-frame="reset"].is-bg-ready {
+  background-image: url("../assets/pf_07_state_reset_right.webp");
 }
 
 .specimen-frame[data-frame="touch"] {
-  background-image: url("../assets/pf_08_touch_leaf_left.png");
   background-position: left center;
 }
 
-.specimen-frame[data-frame="bud"] {
-  background-image: url("../assets/pf_09_nocturne_bud_right.png");
+.specimen-frame[data-frame="touch"].is-bg-ready {
+  background-image: url("../assets/pf_08_touch_leaf_left.webp");
+}
+
+.specimen-frame[data-frame="bud"].is-bg-ready {
+  background-image: url("../assets/pf_09_nocturne_bud_right.webp");
 }
 
 /* 真实花心有机微光呼吸层（Screen 滤色融合，绝不产生生硬圆形边缘） */
@@ -1198,5 +1220,256 @@ em {
 
   .arch-chain-note {
     text-align: left;
+  }
+}
+
+/* ==========================================================================
+   移动端竖屏专属无缝影棚构图适配（确保花体与茶席 100% 居中完整展示，零裁切、零折字）
+   ========================================================================== */
+@media (max-width: 820px) {
+  .atelier-nav {
+    padding: 14px 5vw;
+    gap: 10px;
+    background: linear-gradient(180deg, rgba(13, 16, 20, 0.92) 0%, rgba(13, 16, 20, 0.35) 75%, rgba(13, 16, 20, 0) 100%);
+  }
+
+  .atelier-brand {
+    gap: 8px;
+    flex-shrink: 0;
+    white-space: nowrap;
+  }
+
+  .brand-en {
+    font-size: 0.72rem;
+    letter-spacing: 0.14em;
+  }
+
+  .brand-zh {
+    font-size: 0.78rem;
+    letter-spacing: 0.12em;
+  }
+
+  .atelier-links {
+    gap: 14px;
+    flex-shrink: 0;
+  }
+
+  .atelier-link {
+    font-size: 0.75rem;
+    letter-spacing: 0.08em;
+    white-space: nowrap;
+  }
+
+  .bleed-scene {
+    min-height: auto;
+    height: auto;
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: flex-start;
+  }
+
+  .bleed-scene::before,
+  .bleed-scene::after {
+    display: none;
+  }
+
+  .scene-hero .scene-backdrop,
+  .scene-philosophy .scene-backdrop,
+  .scene-craft .scene-backdrop,
+  .scene-series .scene-backdrop,
+  .scene-closing .scene-backdrop {
+    position: relative;
+    inset: auto;
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    flex-shrink: 0;
+    transform: none;
+    margin-top: 46px;
+  }
+
+  .scene-hero .scene-backdrop::after,
+  .scene-philosophy .scene-backdrop::after,
+  .scene-craft .scene-backdrop::after,
+  .scene-series .scene-backdrop::after,
+  .scene-closing .scene-backdrop::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 28%;
+    background: linear-gradient(0deg, #0D1014 0%, rgba(13, 16, 20, 0) 100%);
+    pointer-events: none;
+  }
+
+  .bg-hero {
+    background-size: 162% auto;
+    background-position: 92% 72%;
+  }
+
+  .bg-philosophy {
+    background-size: 122% auto;
+    background-position: 54% 66%;
+  }
+
+  .bg-craft {
+    background-size: 152% auto;
+    background-position: 10% 50%;
+  }
+
+  .bg-series {
+    aspect-ratio: 16 / 10 !important;
+    background-size: 112% auto;
+    background-position: 50% 72%;
+  }
+
+  .bg-closing {
+    aspect-ratio: 16 / 10 !important;
+    background-size: 145% auto;
+    background-position: 50% 80%;
+  }
+
+  .vignette-left-guard,
+  .vignette-right-guard,
+  .vignette-top-right-guard,
+  .vignette-top-bottom-guard,
+  .specimen-side-guard {
+    display: none;
+  }
+
+  .scene-content {
+    padding: 16px 6vw 36px;
+  }
+
+  .display-title {
+    font-size: 2.35rem;
+  }
+
+  .hero-meta-row {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+  }
+
+  .layout-philosophy-upper {
+    padding-top: 12px;
+    margin: 0;
+    max-width: 100%;
+  }
+
+  .text-column,
+  .layout-right .text-column,
+  .specimen-text-block,
+  .specimen-narrative-wrap.align-right .specimen-text-block {
+    max-width: 100%;
+  }
+
+  .scene-specimen {
+    height: auto;
+    min-height: auto;
+  }
+
+  .specimen-stage-media {
+    display: block;
+    position: relative;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    margin-top: 50px;
+    overflow: hidden;
+    flex-shrink: 0;
+    background-color: var(--bg-obsidian);
+  }
+
+  .specimen-frame,
+  .specimen-frame[data-frame="touch"] {
+    background-size: cover;
+    background-position: center center;
+  }
+
+  .object-hotspot {
+    padding: 6px;
+    gap: 0;
+  }
+
+  .hotspot-caption {
+    position: absolute;
+    top: 50%;
+    left: calc(100% + 2px);
+    transform: translateY(-50%);
+    font-size: 0.66rem;
+    letter-spacing: 0.04em;
+    background: rgba(13, 16, 20, 0.72);
+    padding: 2px 6px;
+    border-radius: 2px;
+  }
+
+  .object-hotspot:hover .hotspot-caption,
+  .object-hotspot.highlight-cue .hotspot-caption {
+    transform: translateY(-50%);
+  }
+
+  #hotspotCoaster .hotspot-caption {
+    left: auto;
+    right: calc(100% + 2px);
+  }
+
+  .specimen-readouts {
+    gap: 10px;
+  }
+
+  .readout-val {
+    font-size: 1.24rem;
+  }
+
+  .readout-label {
+    white-space: normal;
+  }
+
+  .specimen-state-bar {
+    position: static;
+    transform: none;
+    margin: 0 auto 24px;
+    width: 92%;
+    gap: 10px 18px;
+    padding-top: 14px;
+    border-top: 1px solid var(--hairline-subtle);
+  }
+
+  .layout-series {
+    min-height: auto;
+    padding-top: 12px;
+    padding-bottom: 24px;
+    gap: 24px;
+  }
+
+  .series-trio-captions {
+    width: 100%;
+  }
+
+  .trio-ambient-spot {
+    display: none;
+  }
+
+  .layout-closing {
+    min-height: auto;
+    padding-top: 16px;
+    padding-bottom: 36px;
+    gap: 32px;
+  }
+
+  .day-ruler-track {
+    gap: 4px;
+  }
+
+  .tick-label {
+    font-size: 0.70rem;
+    letter-spacing: 0.02em;
+  }
+
+  .corner-caption {
+    position: static;
+    display: block;
+    text-align: right;
+    padding: 0 6vw 20px;
   }
 }

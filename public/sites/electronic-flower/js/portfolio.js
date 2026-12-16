@@ -233,9 +233,20 @@
     var hotspotCoaster = document.getElementById('hotspotCoaster');
     var hotspotCoasterCaption = document.getElementById('hotspotCoasterCaption');
 
+    function ensureSpecimenFrameLoaded(frameKey) {
+      for (var i = 0; i < frames.length; i++) {
+        if (frames[i].getAttribute('data-frame') === frameKey) {
+          frames[i].classList.add('is-bg-ready');
+          break;
+        }
+      }
+    }
+
     function applySpecimenState(stateKey) {
       var cfg = SPECIMEN_STATES[stateKey];
       if (!cfg) return;
+
+      ensureSpecimenFrameLoaded(cfg.frame);
 
       currentStateKey = stateKey;
       if (stateKey === 'mindful') {
@@ -304,11 +315,17 @@
       }, 170);
     }
 
-    // 绑定底部 6 个无框状态切换项
+    // 绑定底部 6 个无框状态切换项（悬停/触摸即提前预热目标帧）
     for (var k = 0; k < stateLinks.length; k++) {
       (function (btn) {
+        var stKey = btn.getAttribute('data-state');
+        btn.addEventListener('pointerenter', function () {
+          var cfg = SPECIMEN_STATES[stKey];
+          if (cfg) ensureSpecimenFrameLoaded(cfg.frame);
+          if (stKey === 'superposition') ensureSpecimenFrameLoaded('reset');
+        });
         btn.addEventListener('click', function () {
-          applySpecimenState(btn.getAttribute('data-state'));
+          applySpecimenState(stKey);
         });
       })(stateLinks[k]);
     }
@@ -518,8 +535,64 @@
     }
 
     // =========================================================================
-    // 10. 滚动渐现与顶栏无框锚点自动同步
+    // 10. 首屏优先按需加载 + 空闲渐进预热 + 滚动渐现与顶栏锚点自动同步
     // =========================================================================
+    var lazyBackdrops = document.querySelectorAll(
+      '.bg-philosophy, .bg-craft, .bg-atelier, .bg-series, .bg-closing'
+    );
+
+    function revealLazyTargetsNow() {
+      for (var i = 0; i < lazyBackdrops.length; i++) {
+        lazyBackdrops[i].classList.add('is-bg-ready');
+      }
+      for (var j = 0; j < frames.length; j++) {
+        frames[j].classList.add('is-bg-ready');
+      }
+    }
+
+    if ('IntersectionObserver' in window) {
+      var bgObserver = new IntersectionObserver(
+        function (entries) {
+          for (var i = 0; i < entries.length; i++) {
+            if (!entries[i].isIntersecting) continue;
+            var el = entries[i].target;
+            el.classList.add('is-bg-ready');
+            bgObserver.unobserve(el);
+          }
+        },
+        { rootMargin: '700px 0px 700px 0px', threshold: 0.01 }
+      );
+      for (var b = 0; b < lazyBackdrops.length; b++) {
+        bgObserver.observe(lazyBackdrops[b]);
+      }
+    } else {
+      revealLazyTargetsNow();
+    }
+
+    // 首屏完全就绪后，按单张串行节流静默预热其余轻量化 WebP（绝不并发争抢用户正在浏览或点击的目标图带宽）
+    function scheduleBackgroundWarmup() {
+      var queue = [];
+      for (var i = 0; i < lazyBackdrops.length; i++) queue.push(lazyBackdrops[i]);
+      for (var j = 0; j < frames.length; j++) {
+        if (frames[j].getAttribute('data-frame') !== 'base') {
+          queue.push(frames[j]);
+        }
+      }
+      var idx = 0;
+      function pumpNext() {
+        if (idx >= queue.length) return;
+        queue[idx].classList.add('is-bg-ready');
+        idx++;
+        setTimeout(pumpNext, 260);
+      }
+      setTimeout(pumpNext, 500);
+    }
+    if (document.readyState === 'complete') {
+      scheduleBackgroundWarmup();
+    } else {
+      window.addEventListener('load', scheduleBackgroundWarmup, { once: true });
+    }
+
     var revealEls = document.querySelectorAll('.reveal-up');
     if ('IntersectionObserver' in window) {
       var revealObserver = new IntersectionObserver(
@@ -527,13 +600,19 @@
           for (var i = 0; i < entries.length; i++) {
             if (entries[i].isIntersecting) {
               entries[i].target.classList.add('is-visible');
+              revealObserver.unobserve(entries[i].target);
             }
           }
         },
-        { threshold: 0.14 }
+        { threshold: 0.04, rootMargin: '0px 0px 80px 0px' }
       );
       for (var r = 0; r < revealEls.length; r++) {
-        revealObserver.observe(revealEls[r]);
+        var rect = revealEls[r].getBoundingClientRect();
+        if (rect.top < window.innerHeight * 0.96) {
+          revealEls[r].classList.add('is-visible');
+        } else {
+          revealObserver.observe(revealEls[r]);
+        }
       }
 
       var navLinks = document.querySelectorAll('.atelier-link[data-nav]');

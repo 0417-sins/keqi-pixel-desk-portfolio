@@ -28,11 +28,39 @@ export function InSiteWorkBrowser({
 }: InSiteWorkBrowserProps) {
   const iframeRef = useRef<HTMLIFrameElement | null>(null);
   const [loading, setLoading] = useState(true);
+  const [slowHint, setSlowHint] = useState(false);
   const [immersiveFull, setImmersiveFull] = useState(false);
 
   useEffect(() => {
     setLoading(true);
+    setSlowHint(false);
   }, [work.id, url]);
+
+  // 同源子站 DOM 已交互可渲染时提前结束「正在载入」提示，避免被长页次级资源拖慢；超时 5s 给出新窗口直开兜底
+  useEffect(() => {
+    if (!loading) return;
+    const slowTimer = window.setTimeout(() => setSlowHint(true), 5000);
+    const pollId = window.setInterval(() => {
+      try {
+        const doc = iframeRef.current?.contentDocument;
+        if (
+          doc &&
+          doc.location?.href &&
+          doc.location.href !== 'about:blank' &&
+          (doc.readyState === 'interactive' || doc.readyState === 'complete') &&
+          (doc.body?.childElementCount ?? 0) > 0
+        ) {
+          setLoading(false);
+        }
+      } catch {
+        // 跨域 iframe 仅依赖 onLoad 回调
+      }
+    }, 180);
+    return () => {
+      window.clearTimeout(slowTimer);
+      window.clearInterval(pollId);
+    };
+  }, [loading, work.id, url]);
 
   // 仅在过场遮罩完全结束后才将键盘焦点移入子站 iframe，避免过场后半段按 Escape 被后台预载的 iframe 吞噬
   useEffect(() => {
@@ -178,7 +206,16 @@ export function InSiteWorkBrowser({
       <div className="insite-browser-viewport">
         {loading && (
           <div className="insite-loading-banner" role="status" aria-live="polite">
-            正在载入「{work.title}」……
+            <span>正在载入「{work.title}」……</span>
+            {slowHint && (
+              <button
+                type="button"
+                className="insite-loading-action"
+                onClick={() => onOpenExternal(work, url)}
+              >
+                网络较慢？新窗口直开 ↗
+              </button>
+            )}
           </div>
         )}
         <iframe

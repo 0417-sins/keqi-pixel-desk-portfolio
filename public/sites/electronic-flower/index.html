@@ -5,7 +5,18 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>息生 E-FLOWER — 仿生绿绒蒿交互器物 | 工业设计作品集</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' fill='%230D1014'/%3E%3Ccircle cx='32' cy='32' r='16' fill='none' stroke='%236BA6D6' stroke-width='1.5'/%3E%3Ccircle cx='32' cy='32' r='4' fill='%23D8AA63'/%3E%3C/svg%3E" />
+  <link rel="preload" as="image" href="./assets/pf_01_hero_right.webp" fetchpriority="high" />
   <link rel="stylesheet" href="./css/portfolio.css" />
+  <noscript>
+    <style>
+      .bg-philosophy { background-image: url("./assets/pf_02_desk_right.webp"); }
+      .bg-craft { background-image: url("./assets/pf_03_macro_left.webp"); }
+      .bg-atelier { background-image: url("./assets/pf_00_bg_atelier.webp"); }
+      .bg-series { background-image: url("./assets/pf_10_species_trio_bottom.webp"); }
+      .bg-closing { background-image: url("./assets/pf_11_bg_closing.webp"); }
+      .reveal-up { opacity: 1; transform: none; }
+    </style>
+  </noscript>
 </head>
 <body>
   <!-- 极简透明悬浮导览栏：零底框、零装饰开关 -->
@@ -33,7 +44,7 @@
       <div class="scene-vignette vignette-left-guard"></div>
 
       <div class="scene-content layout-left">
-        <div class="text-column reveal-up">
+        <div class="text-column reveal-up is-visible">
           <p class="eyebrow">INDUSTRIAL DESIGN PORTFOLIO &nbsp;·&nbsp; BIONIC COMPANION</p>
           <h1 class="display-title">息生</h1>
           <p class="subtitle-lead">E-FLOWER &nbsp;·&nbsp; 智能穿戴联动的仿生绿绒蒿交互器物</p>
@@ -132,45 +143,48 @@
          04 · 王牌交互：无框同机位实拍级「交互式动态标本舞台」
          ==================================================================== -->
     <section id="interaction" class="bleed-scene scene-specimen" data-section="interaction" aria-label="交互式动态标本舞台">
-      <!-- 同机位锁定的 7 层实拍全出血光学叠化画幅 -->
-      <div class="specimen-layers" id="specimenLayers">
-        <div class="specimen-frame active" data-frame="base"></div>
-        <div class="specimen-frame" data-frame="sleep"></div>
-        <div class="specimen-frame" data-frame="water"></div>
-        <div class="specimen-frame" data-frame="superposition"></div>
-        <div class="specimen-frame" data-frame="reset"></div>
-        <div class="specimen-frame" data-frame="touch"></div>
-        <div class="specimen-frame" data-frame="bud"></div>
+      <!-- 桌面端 display:contents 零层叠影响；移动端作为 16:9 完整影棚画幅确保热区与花心微光精准对位 -->
+      <div class="specimen-stage-media">
+        <!-- 同机位锁定的 7 层实拍全出血光学叠化画幅 -->
+        <div class="specimen-layers" id="specimenLayers">
+          <div class="specimen-frame active is-bg-ready" data-frame="base"></div>
+          <div class="specimen-frame" data-frame="sleep"></div>
+          <div class="specimen-frame" data-frame="water"></div>
+          <div class="specimen-frame" data-frame="superposition"></div>
+          <div class="specimen-frame" data-frame="reset"></div>
+          <div class="specimen-frame" data-frame="touch"></div>
+          <div class="specimen-frame" data-frame="bud"></div>
 
-        <!-- 真实花心位置极柔和有机微光呼吸层 (mix-blend-mode: screen) -->
-        <div class="floral-core-glow" id="floralCoreGlow" aria-hidden="true"></div>
-      </div>
+          <!-- 真实花心位置极柔和有机微光呼吸层 (mix-blend-mode: screen) -->
+          <div class="floral-core-glow" id="floralCoreGlow" aria-hidden="true"></div>
+        </div>
 
-      <div class="scene-vignette specimen-side-guard" id="specimenSideGuard"></div>
+        <div class="scene-vignette specimen-side-guard" id="specimenSideGuard"></div>
 
-      <!-- 实拍照片原位极简空心微光触点 (真叶 & 古铜茶席垫) -->
-      <div class="specimen-hotspots" id="specimenHotspots">
-        <button
-          type="button"
-          class="object-hotspot"
-          id="hotspotLeaf"
-          style="left: 50.3%; top: 71.1%;"
-          aria-label="轻触基生羽裂真叶开启一分钟金脉调息"
-        >
-          <span class="hotspot-ring"></span>
-          <span class="hotspot-caption" id="hotspotLeafCaption">轻触真叶 · 亮起金脉调息</span>
-        </button>
+        <!-- 实拍照片原位极简空心微光触点 (真叶 & 古铜茶席垫) -->
+        <div class="specimen-hotspots" id="specimenHotspots">
+          <button
+            type="button"
+            class="object-hotspot"
+            id="hotspotLeaf"
+            style="left: 50.3%; top: 71.1%;"
+            aria-label="轻触基生羽裂真叶开启一分钟金脉调息"
+          >
+            <span class="hotspot-ring"></span>
+            <span class="hotspot-caption" id="hotspotLeafCaption">轻触真叶 · 亮起金脉调息</span>
+          </button>
 
-        <button
-          type="button"
-          class="object-hotspot"
-          id="hotspotCoaster"
-          style="left: 83.3%; top: 80.6%;"
-          aria-label="茶盏落座古铜茶席垫确认饮水"
-        >
-          <span class="hotspot-ring"></span>
-          <span class="hotspot-caption" id="hotspotCoasterCaption">古铜茶席 · 落盏确认饮水</span>
-        </button>
+          <button
+            type="button"
+            class="object-hotspot"
+            id="hotspotCoaster"
+            style="left: 83.3%; top: 80.6%;"
+            aria-label="茶盏落座古铜茶席垫确认饮水"
+          >
+            <span class="hotspot-ring"></span>
+            <span class="hotspot-caption" id="hotspotCoasterCaption">古铜茶席 · 落盏确认饮水</span>
+          </button>
+        </div>
       </div>
 
       <!-- 负空间自适应无框文字说明与三轴纯粹排版读数 -->

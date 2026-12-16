@@ -294,6 +294,13 @@ function syncSmartRemote() {
 function syncElectronicFlower() {
   const src = SOURCES.electronicFlower;
   const dest = path.join(PUBLIC_SITES_DIR, 'electronic-flower');
+  const optimizedHeroWebp = path.join(dest, 'assets', 'pf_01_hero_right.webp');
+  if (fs.existsSync(optimizedHeroWebp) && !process.argv.includes('--force-flower')) {
+    console.log(
+      '[electronic-flower] 已检测到 WebP 轻量化与移动端适配版本（0.74 MB），跳过原始 19.49 MB PNG 覆盖（如需强行重同步请加 --force-flower）'
+    );
+    return;
+  }
   if (!fs.existsSync(src)) {
     throw new Error(`找不到源目录: ${src}`);
   }
